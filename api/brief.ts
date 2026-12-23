@@ -21,8 +21,9 @@ async function answer() {
   const brief = await makeBrief({
     now: Date.now(), ...ground,
     store: { get: (key) => cache.get(key), set: (key, value, ttl) => cache.set(key, value, { ttl }) },
-    ask: async (input) => askGateway(await getVercelOidcToken(), input),
+    ask: async (model, input) => askGateway(await getVercelOidcToken(), model, input),
     log: (note) => console.log(JSON.stringify(note)),
   });
-  return Response.json(brief, { headers: { "cache-control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=21600" } });
+  // An empty brief means the feeds were down or quiet, which is worth asking about again sooner.
+  return Response.json(brief, { headers: { "cache-control": `public, max-age=0, s-maxage=${brief.lines.length ? 3600 : 300}, stale-while-revalidate=21600` } });
 }

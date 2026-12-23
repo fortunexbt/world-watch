@@ -10,7 +10,8 @@ import type { Incident } from "./world.js";
  */
 export interface Fact { id: string; event: string; issuer: string; url: string; text: string }
 export interface Line { text: string; records: { id: string; issuer: string; url: string }[] }
-export interface Brief { time: number; by: "model" | "fields"; lines: Line[] }
+/** `time` is when these words were written, so an old brief always shows its age. `by` is null when no model wrote it. */
+export interface Brief { time: number; by: string | null; lines: Line[] }
 
 const DAY = 864e5;
 const MOST_EVENTS = 8, MOST_LINES = 4, INPUT_CHARACTERS = 12000;
@@ -31,10 +32,10 @@ export function facts(incidents: Incident[], histories: Record<string, History>,
     const mine = first.map((r, k): Fact => {
       const parts = [k ? `Same event as ${lead.key}` : `${headline(i)}. ${reachLine(i)}`];
       if (r.source === "usgs" || r.source === "gdacs") parts.push(`Began ${when(r.start)}`);
-      else parts.push(`In force from ${when(Math.min(...i.reports.filter((x) => x.source === r.source).map((x) => x.start)))}`, `${i.reports.filter((x) => x.source === r.source).length} warnings`);
+      else parts.push(`In force from ${when(Math.min(...i.reports.filter((x) => x.source === r.source).map((x) => x.start)))}`, `${i.reports.filter((x) => x.source === r.source).length} warning${i.reports.filter((x) => x.source === r.source).length > 1 ? "s" : ""}`);
       if (r.magnitude) parts.push(`Magnitude ${r.magnitude.toFixed(1)}`);
       if (r.depth !== undefined) parts.push(`${Math.round(r.depth)} km deep`);
-      if (r.level) parts.push(`${r.level.replace("PAGER ", "Loss alert ")}${r.source === "gdacs" ? " alert" : ""}`);
+      if (r.level) parts.push(r.source === "gdacs" ? `${r.level} alert` : r.source === "usgs" ? r.level.replace("PAGER ", "Loss alert ") : `${r.source === "nws" ? "Severity" : "Colour"} ${r.level.toLowerCase()}`);
       if (r.windKmh) parts.push(`Winds of ${Math.round(r.windKmh)} km/h`);
       const was = moved(r, histories, now);
       if (was) parts.push(`Magnitude corrected from ${was} to ${r.magnitude!.toFixed(1)}`);
