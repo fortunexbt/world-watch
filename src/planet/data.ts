@@ -1,6 +1,8 @@
 import type { LonLat } from "./engine/geo";
 
-const base = import.meta.env?.BASE_URL ?? "./";
+let base = import.meta.env?.BASE_URL ?? "./";
+/** A worker's relative addresses start at its own script, so the page tells it where the page is. */
+export const setBase = (url: string) => { base = url; };
 /** Unpacks a gzip file unless the host already did. */
 export async function gunzip(buffer: ArrayBuffer): Promise<Uint8Array> {
   const bytes = new Uint8Array(buffer);

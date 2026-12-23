@@ -1,4 +1,4 @@
-import { packed, unpackZones } from "../data";
+import { packed, setBase, unpackZones } from "../data";
 import { readCyclone, readQuake } from "./extras";
 import { type FeedState, readFeeds } from "./feeds";
 import type { History } from "./history";
@@ -11,7 +11,8 @@ const EVERY = 5 * 60000;
 /** Histories re-read per round. The rest keep the copy they have and are read when opened. */
 const PER_ROUND = 12;
 
-self.onmessage = async ({ data }: MessageEvent<Snapshot>) => {
+self.onmessage = async ({ data: { snapshot: data, base } }: MessageEvent<{ snapshot: Snapshot; base: string }>) => {
+  setBase(base);
   const bySource = new Map<string, Report[]>(), extras: Extras = { ...data.extras }, exposures: Record<string, Exposure | null> = { ...data.exposures };
   const versions = new Map(data.reports.map((r) => [r.key, r.updated]));
   for (const r of data.reports) bySource.set(r.source, [...(bySource.get(r.source) ?? []), r]);

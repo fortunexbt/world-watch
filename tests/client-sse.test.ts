@@ -109,7 +109,7 @@ test(
         if (u.hostname !== "127.0.0.1") return route.abort();
         return route.continue();
       });
-      await page.goto("http://127.0.0.1:5198");
+      await page.goto("http://127.0.0.1:5198/console.html");
       await page
         .getByRole("heading", { name: "Fixture seed v1", exact: true })
         .waitFor();

@@ -136,7 +136,7 @@ test(
         if (u.hostname !== "127.0.0.1") return route.abort();
         return route.continue();
       });
-      await page.goto("http://127.0.0.1:5196");
+      await page.goto("http://127.0.0.1:5196/console.html");
       await page.waitForFunction(() => (window as any).__mapBounds);
       await page.evaluate(() => (window as any).__mapBounds("-20,30,40,60"));
       await page.waitForTimeout(600);

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "build": "vite build",
+    "build:static": "vite build --mode static",
+    "preview:static": "vite preview --mode static --host 127.0.0.1 --port 4173",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "collect": "tsx src/collector/cli.ts",
@@ -15,6 +17,8 @@
     "open": "tsx src/operator/preview.ts",
     "demo": "tsx scripts/demo.ts",
     "eval:severity": "tsx scripts/severity-eval/run.ts",
+    "eval:revisions": "tsx scripts/revisions-eval.ts",
+    "snapshot": "tsx scripts/data/snapshot.ts",
     "test:browser": "tsx tests/browser-verify.ts",
     "build:sites": "npm run build && node scripts/build-sites.mjs",
     "audit:public": "node scripts/audit-public.mjs",

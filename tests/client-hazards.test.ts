@@ -198,7 +198,7 @@ test(
             return route.fulfill({ json: {} });
           return route.continue();
         });
-        await page.goto("http://127.0.0.1:5193");
+        await page.goto("http://127.0.0.1:5193/console.html");
         return { page, errors };
       };
       const { page, errors } = await open({ width: 1440, height: 900 }, "en");
