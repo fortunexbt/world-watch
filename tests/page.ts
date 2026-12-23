@@ -31,8 +31,14 @@ try {
       page.on("pageerror", (e) => errors.push(e.message));
       // A feed taken down on purpose is reported by the browser itself; everything else is ours.
       page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|due to access control checks|net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-      // Hiding the caret makes Playwright inject a style tag, which the page's own policy refuses.
-      const shot = (name: string) => page.screenshot({ path: `${out}/${engine.name()}-${size}-${name}.png`, caret: "initial" });
+      // WebKit screenshots start with Playwright adding a style tag of its own, which the page's policy
+      // refuses. That one refusal per screenshot is dropped; any other still fails the run.
+      const shot = async (name: string) => {
+        const before = errors.length;
+        await page.screenshot({ path: `${out}/${engine.name()}-${size}-${name}.png`, caret: "initial" });
+        const own = errors.findIndex((e, k) => k >= before && engine === webkit && e.startsWith("Refused to apply a stylesheet"));
+        if (own >= 0) errors.splice(own, 1);
+      };
 
       await feeds(page, []);
       await page.goto(base);
@@ -63,6 +69,11 @@ try {
       assert.notEqual(await page.locator(".slip h2").innerText(), first, "choosing an event opens it");
       await page.getByRole("button", { name: "Flat map" }).click();
       await shot("map");
+      await page.getByRole("button", { name: "Globe", exact: true }).click();
+      await page.locator(".wire .more").click();
+      await page.locator(".wire ol button", { hasText: /^Cyclone/ }).first().click();
+      await page.waitForTimeout(1500);
+      await shot("storm");
       assert.deepEqual(errors, []);
       console.log(`${engine.name()} ${size}: passed`);
       await page.context().close();

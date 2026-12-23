@@ -6,7 +6,7 @@ import type { Incident } from "../engine/world";
 import { disagreements, formula, headline, likely, reachLine, reading, since, spell, takes, trustLines } from "../engine/wire";
 import { Funnel } from "./Funnel";
 
-const stamp = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+export const stamp = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 
 const round = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en");
 
@@ -84,7 +84,7 @@ function Cyclone({ incident, trust }: { incident: Incident; trust: Trust | null 
       <p>I took {rows[0]?.n ? "GDACS bulletins for 2026 cyclones and compared each forecast position with where the storm was later put." : "No past bulletins to compare with."} The dashed rings on the globe are where nine in ten ended up.</p>
       <table className="misses">
         <thead><tr><th scope="col">Hours ahead</th><th scope="col">Half within</th><th scope="col">Nine in ten within</th></tr></thead>
-        <tbody>{rows.map((s) => <tr key={s.hours}><th scope="row">{s.hours}</th><td>{s.median} km</td><td><span style={{ width: `${(s.p90 / most) * 100}%` }} />{s.p90} km</td></tr>)}</tbody>
+        <tbody>{rows.map((s) => <tr key={s.hours}><th scope="row">{s.hours}</th><td>{s.median} km</td><td><span style={{ width: `${(s.p90 / most) * 88}%` }} />{s.p90} km</td></tr>)}</tbody>
       </table>
       {eye && <p className="quiet">Last fix {stamp(eye.time)}. {ahead.length ? `Forecast runs to ${stamp(ahead.at(-1)!.time)}.` : "No forecast positions in this bulletin."}</p>}
     </section>

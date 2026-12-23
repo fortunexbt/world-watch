@@ -102,7 +102,9 @@ export class Stage {
     if (i.hazard === "cyclone") span = 34;
     const radius = i.hazard === "earthquake" || wide ? this.home : Math.min(this.home * 7, Math.max(this.home, this.layout.room / ((span * Math.PI) / 180) / 1.1));
     // A storm is a standing column, so it is looked at from the side rather than from straight above.
-    const tilt = i.hazard === "cyclone" ? (at[1] > 0 ? -24 : 24) : Math.sign(at[1]) * -Math.min(12, Math.abs(at[1]) / 3);
+    // The lean is limited by how close the camera is, so the storm never slides out of the frame.
+    const lean = (Math.asin(Math.min(0.4, (this.layout.room * 0.26) / radius)) * 180) / Math.PI;
+    const tilt = i.hazard === "cyclone" ? (at[1] > 0 ? -lean : lean) : Math.sign(at[1]) * -Math.min(12, Math.abs(at[1]) / 3);
     this.target = { lon: at[0], lat: Math.max(-70, Math.min(70, at[1] + (radius > this.home * 1.6 && i.hazard !== "cyclone" ? 0 : tilt))), radius };
   }
   zoom(factor: number) { const v = this.planet.view; this.target = { lon: v.lon, lat: v.lat, radius: this.clampRadius((this.target?.radius ?? v.radius) * factor) }; }

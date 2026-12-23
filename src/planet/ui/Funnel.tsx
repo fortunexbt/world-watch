@@ -66,7 +66,7 @@ export function Funnel({ history, trust, minutes, nowMinutes, onMinutes }: { his
       for (const [m, label] of TICKS) { g.fillText(label, Math.min(w - 22, X(m)), h - 8); g.fillRect(X(m), h - foot, 1, 4); }
 
       const x = X(minutes), knob = top - 2;
-      g.fillStyle = `rgb(${INK})`; g.fillRect(x - 1, knob, 2, tall + 14);
+      g.fillStyle = `rgb(${INK})`; g.fillRect(x - 1, knob, 2, tall + 4);
       g.beginPath(); g.arc(x, knob, 7, 0, 7); g.fill();
       g.fillStyle = "#FBEB9A"; g.beginPath(); g.arc(x, knob, 2.6, 0, 7); g.fill();
     };

@@ -11,7 +11,7 @@ import { type Incident, type Snapshot, assess } from "../engine/world";
 import { headline, issuers, reachLine, since, spell } from "../engine/wire";
 import { INK, Stage } from "../stage";
 import { Drum } from "./Drum";
-import { FIRST, Slip, toMinutes, toX } from "./parts";
+import { FIRST, Slip, stamp, toMinutes, toX } from "./parts";
 
 const SEEN = "world-watch-seen";
 const readSeen = (): Seen | null => { try { const s = JSON.parse(localStorage.getItem(SEEN) ?? "null"); return s && typeof s.time === "number" && s.items ? s : null; } catch { return null; } };
@@ -160,7 +160,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         <button className="zoom" aria-label="Zoom out" onClick={() => stage.current?.zoom(1 / 1.6)}>−</button>
       </div>
       <div className="time">
-        <p>{live ? "The week, one line a day" : `${new Date(time).toUTCString().slice(5, 22)} UTC, as published by then`}{!live && <button onClick={() => setClock(null)}>Back to now</button>}</p>
+        <p>{live ? "The week, one line a day" : `${stamp(time)}, as published by then`}{!live && <button onClick={() => setClock(null)}>Back to now</button>}</p>
         <Drum incidents={incidents} histories={histories} clock={time} now={now} live={live} focus={incident?.id ?? null} onClock={setClock} onLive={() => setClock(null)} />
       </div>
       <div className="paper" ref={slip}>

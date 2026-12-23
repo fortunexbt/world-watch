@@ -1,2 +1,2 @@
 export { FIRST, toMinutes, toX } from "./Funnel";
-export { Slip } from "./Slip";
+export { Slip, stamp } from "./Slip";
