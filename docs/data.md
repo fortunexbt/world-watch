@@ -38,7 +38,7 @@ The typeface is [Schibsted Grotesk](https://github.com/schibsted/schibsted-grote
 
 ### Shaking
 
-Where USGS has a ShakeMap, its contours are drawn. The count of people always uses the intensity relation of Allen, Wald and Worden (2012) for active crust, because it exists from the first minute, and the page shows the USGS PAGER count beside it. Shaking in old, stable crust carries further than this relation says, and it knows nothing about soft ground.
+Where USGS has a ShakeMap, its contours are drawn. Where USGS PAGER has counted the people, the page leads with that count. Until then it uses my own estimate, from the intensity relation of Allen, Wald and Worden (2012) for active crust, which needs only magnitude, depth and distance. Shaking in old, stable crust carries further than this relation says, and it knows nothing about soft ground.
 
 ### Consequence
 

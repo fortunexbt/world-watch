@@ -200,6 +200,13 @@ test("consequence outranks recency, and the score is the sum it claims to be", (
   assert.ok(Math.abs(s.value - (Math.log10(1 + e.bands.reduce((t, b) => t + b.people * b.weight, 0)) + 2)) < 1e-9);
   assert.equal(exposureOf(p, { id: "d", hazard: "drought", reports: [quake({ hazard: "drought", source: "gdacs" })], followers: [] }), null);
 });
+test("a USGS count replaces my estimate and the gap is stated", () => {
+  const p = new People(bin("people")), r = quake({ at: [43.6, 38.95], magnitude: 5.8 }), pager = [0, 0, 1e6, 2e6, 309794, 36688, 37947, 6397, 0, 0];
+  const [i] = assess([r], { "usgs:a": { shake: { mmi: 8, pager, contours: [] } } } as never, p);
+  assert.equal(i.exposure!.bands[2].people, 37947);
+  assert.notEqual(i.rough!.bands[2].people, 37947);
+  assert.ok(disagreements(i).some((d) => d.startsWith("USGS counts 44,000 people at intensity VII or more.")), disagreements(i).join());
+});
 test("the wire says who differs, and by how much", () => {
   const [i] = assess([quake({ step: 1, level: "PAGER yellow" }), quake({ key: "gdacs:EQ-1", source: "gdacs", id: "EQ-1", magnitude: 5.8, step: 2, level: "Orange" })], {}, null);
   const d = disagreements(i);

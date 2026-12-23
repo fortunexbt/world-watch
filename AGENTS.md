@@ -86,7 +86,7 @@ Tests inject upstream fetches and model calls and start temporary Vite servers. 
 
 ## Front page
 
-- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is React. One clock drives all of it. Nothing may show a value published after the clock.
+- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is React. One clock drives all of it. Nothing may show a value published after the clock without saying that it does.
 - Every sentence about trust comes from `public/data/trust.json`, which `npm run eval:revisions` writes from `eval/revisions/`. Never type a rate by hand. A bucket with under 20 cases says so instead of giving a range.
 - Files in `public/data/` are built by `scripts/data/`; licences and hashes are in `docs/data.md`. Update both together. `npm run snapshot` takes a new dated copy of the feeds.
 - The look: a dark planet where the only warm light is people (and satellite heat), pale blue for waves, one sheet of canary copy paper with indigo ink for the open event, Schibsted Grotesk throughout. Rank shows as size and brightness of type. Don't add badges, severity colours, pins, cards or a second accent.

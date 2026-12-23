@@ -151,10 +151,9 @@ export function disagreements(i: Incident, h?: History): string[] {
     if (apart >= 5) out.push(`Their epicentres are ${Math.round(apart)} km apart.`);
     if (u.step !== null && g.step !== null && u.step !== g.step) out.push(`GDACS rates it ${g.level}. ${u.level!.replace("PAGER", "USGS PAGER says")}.`);
   }
-  const ours = i.exposure?.method === "shaking" ? i.exposure.bands.slice(1).reduce((s, b) => s + b.people, 0) : 0, pager = i.extra?.shake?.pager;
-  if (pager) {
-    const theirs = pager.slice(5).reduce((s, v) => s + v, 0);
-    if (Math.max(ours, theirs) >= 1000 && Math.max(ours, theirs) > 1.5 * Math.min(ours, theirs)) out.push(`USGS counts ${people(theirs)} at intensity VI or more with its shaking map. My distance-only estimate says ${people(ours)}.`);
+  if (i.extra?.shake?.pager && i.rough) {
+    const strong = (e: Incident["rough"]) => e!.bands.slice(2).reduce((t, b) => t + b.people, 0), theirs = strong(i.exposure), mine = strong(i.rough);
+    if (Math.max(mine, theirs) >= 1000 && Math.max(mine, theirs) > 2 * Math.min(mine, theirs)) out.push(`USGS counts ${people(theirs)} at intensity VII or more. My estimate from distance alone says ${people(mine)}, so treat it as rough where no USGS count exists.`);
   }
   if (h) {
     const settled = asKnown(h.origins, Infinity);

@@ -107,6 +107,7 @@ ul, ol { list-style: none; padding: 0; }
 .records b { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .records span { display: block; font-size: 13px; opacity: .8; }
 .formula { font-size: 18px; font-weight: 700; }
+.slip .today { margin-top: 26px; padding-top: 12px; border-top: 2px solid var(--ink); font-weight: 650; }
 .slip .end { margin-top: 26px; font-size: 13px; opacity: .8; }
 
 @media (max-width: 1200px) { .desk { grid-template-columns: 290px minmax(0, 1fr) 390px; } .paper { margin-right: 0; } }

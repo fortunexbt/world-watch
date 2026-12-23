@@ -166,7 +166,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} playing={playing} onClock={setClock} onReplay={() => (playing ? setClock(null) : replay(incident))} close={close} onNow={() => setClock(null)} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} />}
       </div>
       <nav className="wire" aria-label="Events by consequence">
-        <p className="status">{status}{down.length > 0 && read.live && ` ${down.map((s) => ISSUER[s.source].short).join(" and ")} did not answer; its last reports stay up.`}</p>
+        <p className="status">{live ? status : "These are the events that had been reported by then, ranked with today's figures."}{down.length > 0 && read.live && live && ` ${down.map((s) => ISSUER[s.source].short).join(" and ")} did not answer; its last reports stay up.`}</p>
         {seen && news.length > 0 && live && (
           <section className="news">
             <h2>Since you last looked, {since(now - seen.time)} ago</h2>

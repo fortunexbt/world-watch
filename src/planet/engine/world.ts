@@ -3,10 +3,11 @@ import type { History } from "./history";
 import type { LonLat } from "./geo";
 import type { People } from "./people";
 import type { Exposure, Extras, Report } from "./types";
-import { type Score, exposureOf, score } from "./rank";
+import { type Score, exposureOf, pagerExposure, score } from "./rank";
 import type { FeedState } from "./feeds";
 
-export interface Incident extends Group { exposure: Exposure | null; score: Score; extra: Extras[string] }
+/** `rough` is my own count before USGS published one; `exposure` is the count the page leads with. */
+export interface Incident extends Group { exposure: Exposure | null; rough: Exposure | null; score: Score; extra: Extras[string] }
 export interface Snapshot { taken: number; states: FeedState[]; reports: Report[]; extras: Extras; histories: Record<string, History>; exposures: Record<string, Exposure | null> }
 
 /** Gives zone-only NWS warnings the outlines of their forecast zones. */
@@ -27,8 +28,8 @@ export function assess(reports: Report[], extras: Extras, people: People | null,
   return fuse(reports, tracks)
     .map((g): Incident => {
       const print = fingerprint(g), extra = extras[g.reports[0].key] ?? {};
-      const exposure = people ? exposureOf(people, g, extra.cyclone) : (known[print] ?? null);
-      return { ...g, exposure, extra, score: score(exposure, g.reports) };
+      const rough = people ? exposureOf(people, g, extra.cyclone) : (known[print] ?? null), exposure = extra.shake?.pager ? pagerExposure(extra.shake.pager) : rough;
+      return { ...g, exposure, rough, extra, score: score(exposure, g.reports) };
     })
     .sort((a, b) => b.score.value - a.score.value || b.reports[0].updated - a.reports[0].updated);
 }

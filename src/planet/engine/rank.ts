@@ -31,6 +31,13 @@ export function shakingExposure(people: People, r: Pick<Report, "magnitude" | "d
   };
 }
 
+/** USGS PAGER's own count, from its shaking map: soils, fault shape and felt reports included. */
+export const pagerExposure = (counts: number[]): Exposure => ({
+  method: "shaking",
+  bands: SHAKING.map((b) => ({ label: b.mmi === 9 ? "IX and above" : ROMAN[b.mmi], people: b.mmi === 9 ? counts[8] + counts[9] : counts[b.mmi - 1], weight: b.weight })),
+  basis: "Counted by USGS PAGER on its shaking map. My own estimate uses only magnitude, depth and distance, which is all there is in the first minutes.",
+});
+
 export function exposureOf(people: People, g: Group, cyclone?: CycloneShape): Exposure | null {
   const [lead] = g.reports;
   if (g.hazard === "earthquake") return lead.at ? shakingExposure(people, lead) : null;

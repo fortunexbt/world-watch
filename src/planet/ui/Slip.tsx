@@ -8,6 +8,8 @@ import { Funnel } from "./Funnel";
 
 const stamp = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 
+const round = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en");
+
 interface Props { incident: Incident; history?: History; trust: Trust | null; clock: number; now: number; live: boolean; playing: boolean; onClock: (t: number) => void; onReplay: () => void; onNow: () => void; onCloser: (on: boolean) => void; close: boolean }
 
 function Records({ i }: { i: Incident }) {
@@ -101,7 +103,7 @@ function Issued({ incident }: { incident: Incident }) {
 
 export function Slip(p: Props) {
   const { incident: i, history, trust, clock, now, live } = p, r = i.reports[0], quake = i.hazard === "earthquake", differ = disagreements(i, history);
-  const e = i.exposure, sources = [...new Set(i.reports.map((x) => ISSUER[x.source].short))];
+  const e = i.exposure, counted = !!i.extra.shake?.pager, sources = [...new Set(i.reports.map((x) => ISSUER[x.source].short))];
   const title = quake ? spell(r.place || "Place not given") : headline(i);
   return (
     <article className="slip" key={i.id} aria-label={headline(i)}>
@@ -111,12 +113,13 @@ export function Slip(p: Props) {
       </header>
       {quake && history && trust && history.origins.length > 0 ? <Quake {...p} history={history} trust={trust} /> : quake ? <div className="number"><output className="big">{r.magnitude!.toFixed(1)}</output><div><p className="age">{r.source === "gdacs" ? "From GDACS. No USGS record matches it, so there is no history to judge it by." : "Reading its history from USGS."}</p></div></div> : null}
       <section>
+        {!live && <p className="today">You are looking at {stamp(clock)}. From here down is today's record.</p>}
         <h3>Who is there</h3>
         <p>{reachLine(i)}</p>
         {e && e.bands.some((b) => b.people >= 50) && (
           <table className="who">
-            <thead><tr><th scope="col">{e.method === "shaking" ? "Intensity" : e.method === "wind" ? "Wind" : "Area"}</th><th scope="col">People, estimated</th>{i.extra.shake?.pager && <th scope="col">USGS count</th>}</tr></thead>
-            <tbody>{e.bands.map((b, k) => <tr key={b.label}><th scope="row">{b.label}</th><td>{b.people ? b.people >= 1000 ? (Math.round(b.people / 100) * 100).toLocaleString("en") : b.people : "0"}</td>{i.extra.shake?.pager && <td>{(k === 4 ? i.extra.shake.pager[8] + i.extra.shake.pager[9] : i.extra.shake.pager[4 + k]).toLocaleString("en")}</td>}</tr>)}</tbody>
+            <thead><tr><th scope="col">{e.method === "shaking" ? "Intensity" : e.method === "wind" ? "Wind" : "Area"}</th><th scope="col">{counted ? "USGS count" : "People, estimated"}</th>{counted && <th scope="col">My estimate</th>}</tr></thead>
+            <tbody>{e.bands.map((b, k) => <tr key={b.label}><th scope="row">{b.label}</th><td>{round(b.people)}</td>{counted && <td>{round(i.rough?.bands[k].people ?? 0)}</td>}</tr>)}</tbody>
           </table>
         )}
         {e && <p className="quiet">{e.basis}</p>}

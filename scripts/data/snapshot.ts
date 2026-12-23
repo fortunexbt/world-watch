@@ -31,7 +31,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 const incidents = assess(reports, extras, new People(unpack("people.bin.gz")));
-const snapshot: Snapshot = { taken, states: feeds.map((f) => f.state), reports, extras, histories, exposures: Object.fromEntries(incidents.map((i) => [fingerprint(i), i.exposure])) };
+const snapshot: Snapshot = { taken, states: feeds.map((f) => f.state), reports, extras, histories, exposures: Object.fromEntries(incidents.map((i) => [fingerprint(i), i.rough])) };
 writeFileSync("public/data/snapshot.json", JSON.stringify(snapshot));
 console.log({ incidents: incidents.length, histories: Object.keys(histories).length, kilobytes: Math.round(readFileSync("public/data/snapshot.json").length / 1024) });
 for (const i of incidents.slice(0, 14)) console.log(i.score.value.toFixed(2), i.hazard, i.reports.length, i.reports.map((r) => r.source).filter((s, k, a) => a.indexOf(s) === k).join("+"), i.reports[0].title, i.reports[0].place.slice(0, 50), i.exposure?.bands.map((b) => `${b.label}:${b.people}`).join(" "));

@@ -23,7 +23,7 @@ self.onmessage = async ({ data: { snapshot: data, base } }: MessageEvent<{ snaps
     const reports = [...bySource.values()].flat();
     const send = () => {
       const incidents = assess(reports, extras, people, exposures);
-      for (const i of incidents) exposures[fingerprint(i)] = i.exposure;
+      for (const i of incidents) exposures[fingerprint(i)] = i.rough;
       postMessage({ incidents, states, histories, read: now, live: states.some((s) => s.ok) } satisfies Update);
     };
     send();
