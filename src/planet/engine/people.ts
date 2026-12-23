@@ -1,4 +1,4 @@
-import { type LonLat, EARTH_KM, RAD, box, inside, km } from "./geo";
+import { type LonLat, EARTH_KM, RAD, box, inside, km } from "./geo.js";
 
 const STEP = 0.1;
 /** People per 0.1 degree cell, unpacked from public/data/people.bin.gz. */

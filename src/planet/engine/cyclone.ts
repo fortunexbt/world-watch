@@ -1,6 +1,6 @@
-import type { CycloneShape, TrackPoint } from "./types";
-import { type LonLat, box, centre, km, outerPoints } from "./geo";
-import { outerRings } from "./feeds";
+import type { CycloneShape, TrackPoint } from "./types.js";
+import { type LonLat, box, centre, km, outerPoints } from "./geo.js";
+import { outerRings } from "./feeds.js";
 
 /** GDACS stamps track points as MMDDHHMM with no year; the bulletin time settles which year. */
 function keyTime(key: string, near: number) {

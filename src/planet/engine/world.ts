@@ -1,10 +1,10 @@
-import { type Group, fuse } from "./fuse";
-import type { History } from "./history";
-import type { LonLat } from "./geo";
-import type { People } from "./people";
-import type { Exposure, Extras, Report } from "./types";
-import { type Score, exposureOf, pagerExposure, score } from "./rank";
-import type { FeedState } from "./feeds";
+import { type Group, fuse } from "./fuse.js";
+import type { History } from "./history.js";
+import type { LonLat } from "./geo.js";
+import type { People } from "./people.js";
+import type { Exposure, Extras, Report } from "./types.js";
+import { type Score, exposureOf, pagerExposure, score } from "./rank.js";
+import type { FeedState } from "./feeds.js";
 
 /** `rough` is my own count before USGS published one; `exposure` is the count the page leads with. */
 export interface Incident extends Group { exposure: Exposure | null; rough: Exposure | null; score: Score; extra: Extras[string] }

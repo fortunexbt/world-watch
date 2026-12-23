@@ -1,4 +1,4 @@
-import type { LonLat } from "./geo";
+import type { LonLat } from "./geo.js";
 
 export type Source = "usgs" | "gdacs" | "nws" | "eccc";
 export type Hazard = "earthquake" | "cyclone" | "flood" | "volcano" | "wildfire" | "drought" | "storm" | "winter" | "wind" | "heat" | "cold";

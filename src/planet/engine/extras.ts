@@ -1,8 +1,8 @@
-import { getJson } from "./feeds";
-import { type History, historyUrl, parseHistory } from "./history";
-import { type LonLat, simplify } from "./geo";
-import type { CycloneShape, Report, ShakeShape } from "./types";
-import { cycloneUrl, parseCyclone } from "./cyclone";
+import { getJson } from "./feeds.js";
+import { type History, historyUrl, parseHistory } from "./history.js";
+import { type LonLat, simplify } from "./geo.js";
+import type { CycloneShape, Report, ShakeShape } from "./types.js";
+import { cycloneUrl, parseCyclone } from "./cyclone.js";
 
 type Get = (url: string) => Promise<any>;
 const newest = (list: any): any => (Array.isArray(list) ? [...list].sort((a, b) => b.preferredWeight - a.preferredWeight || b.updateTime - a.updateTime)[0] : null);

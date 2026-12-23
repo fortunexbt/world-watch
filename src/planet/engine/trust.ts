@@ -1,5 +1,5 @@
-import { type History, type Level, LEVELS, asKnown, lossAt } from "./history";
-import { km } from "./geo";
+import { type History, type Level, LEVELS, asKnown, lossAt } from "./history.js";
+import { km } from "./geo.js";
 
 /**
  * How far a published number has moved by the time it settled, given what kind of number it is and

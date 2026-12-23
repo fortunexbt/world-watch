@@ -1,5 +1,5 @@
-import type { Hazard, Report } from "./types";
-import { type LonLat, box, centre, simplify, unwrap } from "./geo";
+import type { Hazard, Report } from "./types.js";
+import { type LonLat, box, centre, simplify, unwrap } from "./geo.js";
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
