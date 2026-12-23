@@ -70,8 +70,21 @@ npm run audit:public
 
 `npm run eval:revisions` rebuilds the trust tables and every figure above from the committed records.
 
-## Data
+## Licence
 
-USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth, all public domain. GDACS, European Commission Joint Research Centre, CC BY 4.0. Environment and Climate Change Canada, under its Data Services licence. Kontur Population, CC BY 4.0. Type is Schibsted Grotesk, SIL Open Font License.
+The application code is [MIT](LICENSE), copyright fortunexbt. The data, map and type below keep their own terms, and so do pictures of them. I found nothing bundled here whose terms forbid passing it on.
 
-Application code is `UNLICENSED`: you can read it, but public visibility grants no open-source licence.
+| Files | From | Terms |
+| --- | --- | --- |
+| `eval/revisions/histories.jsonl.gz`, live earthquakes, severity labels | U.S. Geological Survey | US public domain, credit asked |
+| `eval/revisions/tracks.json`, `matches.json`, live events | GDACS, European Commission Joint Research Centre | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `public/data/nws-zones.bin.gz`, live US warnings | NOAA National Weather Service | US public domain |
+| Live Canadian warnings | Data Source: Environment and Climate Change Canada | [Data Services End-use Licence](https://eccc-msc.github.io/open-data/licence/readme_en/). Keep the credit and don't alter a warning's meaning |
+| `public/data/people.bin.gz`, `lights.bin.gz` | Kontur Population | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `public/data/embers.*` | NASA FIRMS | NASA open data, credit asked |
+| `public/data/map.bin.gz`, `cities.json`, `public/countries.geojson`, `src/shared/borders.json` | Natural Earth | Public domain |
+| `src/shared/gazetteer.json`, parts of `countries.json` | GeoNames | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Text in `eval/severity/dataset.json` | Wikipedia, each excerpt linked to its revision | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes must be shared under the same licence |
+| `public/fonts/` | Schibsted Grotesk | [SIL Open Font License 1.1](public/fonts/OFL.txt) |
+
+`public/data/snapshot.json`, the files in `tests/fixtures/` and `public/data/trust.json` mix the four live feeds, so each part keeps its issuer's terms. `research/world-atlas/` lists addresses of publishers, mostly Wikidata records (CC0) read through [Media Directory](https://media.datainfo.ai/en/about/), whose own field `catalog_website_status` has no stated licence. The list grants no right to what the publishers put out. Downloads, dates and hashes are in [docs/data.md](docs/data.md).

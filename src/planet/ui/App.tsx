@@ -198,7 +198,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         <footer>
           <p>Each light on the globe is 50,000 people. {embers && <>Embers are heat seen by {embers.files.filter((f) => f.detections).map((f) => f.satellite).join(" and ")} in the 24 hours before {new Date(embers.to).toUTCString().slice(5, 16)}. Not every one is a fire. <button onClick={() => { setHeat(!heat); stage.current?.setHeat(!heat); }}>{heat ? "Hide embers" : "Show embers"}</button></>}</p>
           <p>Trust figures count {trust.events.toLocaleString("en")} earthquakes from {trust.span[0].slice(0, 7)} to {trust.span[1].slice(0, 7)}. Not a warning service. Follow your local authorities.</p>
-          <p>Data: USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth (public domain). GDACS, European Commission (CC BY 4.0). Environment and Climate Change Canada. Kontur Population (CC BY 4.0). <a href="https://github.com/fortunexbt/world-watch">Source and methods</a></p>
+          <p>Data: USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth (public domain). GDACS, European Commission (CC BY 4.0). Data Source: Environment and Climate Change Canada (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Kontur Population (CC BY 4.0). <a href="https://github.com/fortunexbt/world-watch">MIT source and methods</a></p>
         </footer>
       </nav>
     </div>

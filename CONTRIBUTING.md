@@ -1,6 +1,6 @@
 # Contributing
 
-The front page is a static globe. The operator console behind it is a paused, unfinished prototype. Read [AGENTS.md](AGENTS.md), [the handoff](docs/HANDOFF.md), [the vision](docs/VISION.md) and [TODO.md](TODO.md) first. Public visibility does not supply a code reuse licence; that decision remains with the owner.
+The front page is a static globe. The operator console behind it is a paused, unfinished prototype. Read [AGENTS.md](AGENTS.md), [the handoff](docs/HANDOFF.md), [the vision](docs/VISION.md) and [TODO.md](TODO.md) first. Code is MIT and contributions are accepted under the same licence. Data, map and type keep the terms listed in the README.
 
 Choose a bounded task and state which files or responsibility you own. If several people or agents are working, coordinate changes to shared server/client modules and migrations. Do not revert another contributor's edits or silently expand the task into deployment.
 

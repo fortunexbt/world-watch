@@ -50,7 +50,7 @@
     "prettier": "3.9.10",
     "wrangler": "4.151.3"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=22.16"
   }
