@@ -27,7 +27,7 @@ export function shakingExposure(people: People, r: Pick<Report, "magnitude" | "d
   return {
     method: "shaking",
     bands: bands.map((b, i) => ({ label: b.mmi === 9 ? "IX and above" : ROMAN[b.mmi], people: Math.round(counts[i]), weight: b.weight })).reverse(),
-    basis: "Shaking from magnitude, depth and distance with the Allen, Wald and Worden (2012) relation, over Kontur's population grid. No soil or fault shape.",
+    basis: "Shaking from magnitude, depth and distance with the Allen, Wald and Worden (2012) relation, over Kontur's 22 km population hexagons. No soil or fault shape.",
   };
 }
 

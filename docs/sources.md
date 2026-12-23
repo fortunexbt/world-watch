@@ -1,6 +1,6 @@
 # Sources and admission
 
-The executable inventory is [`src/collector/registry.ts`](../src/collector/registry.ts). A listed, enabled or reachable endpoint does not establish useful coverage. The deployment is paused, and this document makes no current freshness claim.
+The executable inventory is [`src/collector/registry.ts`](../src/collector/registry.ts). A listed, enabled or reachable endpoint does not establish useful coverage. Collection is paused, and this document makes no current freshness claim.
 
 ## Existing paths
 

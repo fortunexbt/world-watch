@@ -54,9 +54,11 @@ You are an accelerant. You convert tokens into shipped, working software as fast
 
 Two things live here. The front page (`index.html`, `src/planet/`) is a static globe of current hazards that replays each earthquake as the agencies had it at any minute and says how far a number of that age has moved in the past. The operator console (`console.html`, `src/client/`, `src/server/`, `src/collector/`, `src/worker/`) is the older private news desk: it is a paused, unfinished prototype, and its narrative reports take a model path whose claims the host checks against cited text. Deployment identifiers keep the old Europe Watch name (`EUROPE_WATCH_*`, Worker and D1 names, launchd label) so a resumed deployment finds its state. Current state is in `README.md`. Direction is `docs/VISION.md`; backlog with acceptance conditions is `TODO.md`; pause and restart gate is `docs/paused.md`.
 
-## Keep it paused
+## What is paused
 
-- The owner paused hosting, collection and inference on 21 October 2026. Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
+- On 23 December 2026 the owner resumed public hosting of the static page. Collection, the worker and model calls, paused on 21 October 2026, remain paused, and so does the hosted console with its database.
+- The static page goes to the Vercel project `fortunexbt-world-watch` from `dist-static/` only. `vercel.json` holds its headers. Git pushes don't deploy it.
+- Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, console deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
 - Never raise budgets, reset the ledger, discard queued work or substitute a model to get past the pause.
 - `npm run build:static` and `npm run preview:static` are allowed and are how you look at the front page. They have no server side.
 - `npm run demo` is allowed and is how you look at the console. It starts a throwaway local server and temp database on 127.0.0.1:4319, pulls only the four public structured feeds and runs no model. Ctrl-C deletes its data.
@@ -101,7 +103,7 @@ Everywhere: no stat strips, tracked all-caps eyebrows, one accent word in a head
 
 ## Shipping
 
-Branch from `origin/main`, open a PR and squash-merge once the checks above pass locally. "Source checks" runs alongside; fix a red `main` forward. There is no deployment to update.
+Branch from `origin/main`, open a PR and squash-merge once the checks above pass locally. "Source checks" runs alongside; fix a red `main` forward. After a merge that changes the front page, deploy it with `npm run build:static` checked first, then `vercel build --prod && vercel deploy --prebuilt --prod`.
 
 Put the proof in the PR: the commands you ran, their output, and before and after screenshots for anything visible, all from the head you tested. Never put private data in it.
 

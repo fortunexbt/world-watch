@@ -16,7 +16,7 @@ npm run build:static
 npm run preview:static
 ```
 
-Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. The hosted deployment is paused, so there's no public address.
+Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. On 23 December 2026 the owner resumed public hosting of this static page. Collection, the worker and model calls remain paused.
 
 ## What it does
 
@@ -50,7 +50,7 @@ The limits matter as much. Numbers under fifteen minutes old are rare in the rec
 
 ## The operator console
 
-The older half of this repository is a private news desk: collectors, a queue, a local model worker, watch rules and corrections, on a Cloudflare Worker and D1. It has been paused since 21 October 2026. Its map now lives at `/console.html`, and old links with a query string still open it.
+The older half of this repository is a private news desk: collectors, a queue, a local model worker, watch rules and corrections, on a Cloudflare Worker and D1. It has been paused since 21 October 2026 and stays paused. Its map now lives at `/console.html`, and old links with a query string still open it.
 
 ```sh
 npm run demo

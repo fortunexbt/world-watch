@@ -17,7 +17,7 @@ All four send `Access-Control-Allow-Origin: *`, which is why the page needs no s
 
 | File | From | Licence | SHA-256 of the download |
 | --- | --- | --- | --- |
-| `people.bin.gz`, `lights.bin.gz` | Kontur Population 3 km, 1 December 2026, [`kontur_population_20261201_r6.gpkg.gz`](https://geodata-eu-central-1-kontur-public.s3.amazonaws.com/kontur_datasets/kontur_population_20261201_r6.gpkg.gz) | CC BY 4.0, Kontur | `@KONTUR@` |
+| `people.bin.gz`, `lights.bin.gz` | Kontur Population 22 km, 1 December 2026, [`kontur_population_20261201_r4.gpkg.gz`](https://geodata-eu-central-1-kontur-public.s3.amazonaws.com/kontur_datasets/kontur_population_20261201_r4.gpkg.gz) | CC BY 4.0, Kontur | `b767356e2d8a59a177641127c736b2ddc4b4db4192a22071a10d2aec4783b60d` |
 | `map.bin.gz` | Natural Earth 1:50m [land](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson) | Public domain | `e874b27a51d146452be360cafb3cc50c86001074a67d534113e6534682f9826b` |
 | `map.bin.gz` | Natural Earth 1:50m [lakes](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_lakes.geojson) | Public domain | `d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52` |
 | `map.bin.gz` | Natural Earth 1:50m [land borders](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_boundary_lines_land.geojson) | Public domain | `2faac4f6b34386f3d21b6e018cf151f241f00e5c936d44dd17d7d9bfb147fa48` |
@@ -30,7 +30,7 @@ Borders follow Natural Earth's de facto lines. They are drawn faintly and make n
 
 NASA's files don't allow cross-origin reads, so the embers are a dated copy and the page gives the date. On 23 December the Suomi NPP file held no detections, so only NOAA-20 and NOAA-21 are drawn.
 
-The population grid counts @TOTAL@ people, coded in cells of a tenth of a degree. One light stands for 50,000 people, placed at random inside the hexagon that holds them.
+The population grid counts 8.1 billion people. Its source hexagons are about 22 km across, so a count for a small area is rough, and Kontur's 3 km edition would sharpen it. One light stands for 50,000 people, placed at random inside the hexagon that holds them.
 
 The typeface is [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), SIL Open Font License 1.1, served from `public/fonts/` with its licence.
 
@@ -55,7 +55,7 @@ Travel times come from the ak135 model, traced in the browser.
 ## Rebuild
 
 ```sh
-node scripts/data/population.mjs kontur_population_20261201_r6.gpkg.gz
+node scripts/data/population.mjs kontur_population_20261201_r4.gpkg.gz
 node scripts/data/map.mjs <Natural Earth folder> <unpacked zone shapefile folder>
 node scripts/data/embers.mjs
 npm run snapshot
