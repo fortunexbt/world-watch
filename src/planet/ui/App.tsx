@@ -8,7 +8,7 @@ import type { Trust } from "../engine/trust";
 import { ISSUER } from "../engine/types";
 import type { Update } from "../engine/worker";
 import { type Incident, type Snapshot, assess } from "../engine/world";
-import { headline, issuers, reachLine, since } from "../engine/wire";
+import { headline, issuers, reachLine, since, spell } from "../engine/wire";
 import { INK, Stage } from "../stage";
 import { Drum } from "./Drum";
 import { FIRST, Slip, toMinutes, toX } from "./parts";
@@ -96,13 +96,11 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
     return () => { w.terminate(); clearInterval(tick); };
   }, [snapshot]);
 
-  // A first-time reader is told what changed since the copy they were first shown was taken.
-  const before = useMemo(() => seen ?? remember(assess(snapshot.reports, snapshot.extras, null, snapshot.exposures), snapshot.taken), [seen, snapshot]);
   useEffect(() => {
     if (!read.live) return;
-    setNews(changes(before, incidents, now));
+    if (seen) setNews(changes(seen, incidents, now));
     try { localStorage.setItem(SEEN, JSON.stringify(remember(incidents, read.time))); } catch { /* Private windows may refuse; the page then compares with its own copy. */ }
-  }, [incidents, read, before]);
+  }, [incidents, read, seen]);
 
   useEffect(() => { stage.current?.setWorld(incidents, histories); }, [incidents, histories]);
   useEffect(() => { stage.current?.setClock(time); }, [time]);
@@ -136,6 +134,10 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
     const h = histories[i.reports[0].key];
     return i.hazard === "earthquake" ? (h?.origins[0]?.time ?? i.reports[0].start) <= clock : Math.min(...i.reports.map((r) => r.start)) <= clock;
   }), [incidents, histories, clock]);
+  const moved = useMemo(() => incidents.flatMap((i) => {
+    const h = histories[i.reports[0].key], path = h ? h.origins.map((o) => asKnown(h.origins, o.time)!.magnitude.toFixed(1)).filter((m, k, all) => m !== all[k - 1]) : [];
+    return path.length > 1 ? [{ i, path }] : [];
+  }).sort((a, b) => Math.abs(+b.path.at(-1)! - +b.path[0]) - Math.abs(+a.path.at(-1)! - +a.path[0])), [incidents, histories]);
   const list = more ? known : known.slice(0, 12), down = read.states.filter((s) => !s.ok), reports = read.states.reduce((s, x) => s + x.count, 0);
   const ago = since(now - read.time);
   const status = read.live ? `${reports} reports from four agencies, joined into ${incidents.length} events. Read ${ago} ago.` : read.tried ? `No feed answered. This is the copy from ${new Date(read.time).toUTCString().slice(5, 22)} UTC.` : `${reports} reports from four agencies, joined into ${incidents.length} events. Copy from ${ago} ago, reading the live feeds.`;
@@ -161,15 +163,22 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         <Drum incidents={incidents} histories={histories} clock={time} now={now} live={live} focus={open} onClock={setClock} onLive={() => setClock(null)} />
       </div>
       <div className="paper" ref={slip}>
-        {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} playing={playing} onClock={setClock} onReplay={() => (playing ? setClock(null) : replay(incident))} close={close} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} />}
+        {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} playing={playing} onClock={setClock} onReplay={() => (playing ? setClock(null) : replay(incident))} close={close} onNow={() => setClock(null)} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} />}
       </div>
       <nav className="wire" aria-label="Events by consequence">
         <p className="status">{status}{down.length > 0 && read.live && ` ${down.map((s) => ISSUER[s.source].short).join(" and ")} did not answer; its last reports stay up.`}</p>
-        {news.length > 0 && live && (
+        {seen && news.length > 0 && live && (
           <section className="news">
-            <h2>Since {seen ? "you last looked" : "the stored copy"}, {since(now - before.time)} ago</h2>
+            <h2>Since you last looked, {since(now - seen.time)} ago</h2>
             <ul>{news.slice(0, 4).map((c) => <li key={c.id + c.text}>{c.gone ? <span>{c.text}</span> : <button onClick={() => choose(c.id)}>{c.text}</button>}</li>)}</ul>
             {news.length > 4 && <p>And {news.length - 4} smaller changes.</p>}
+          </section>
+        )}
+        {moved.length > 0 && (
+          <section className="news">
+            <h2>Numbers that moved</h2>
+            <p>{moved.length} of {Object.keys(histories).length} earthquakes this week had the magnitude corrected.</p>
+            <ul>{moved.slice(0, 3).map(({ i, path }) => <li key={i.id}><button aria-current={i.id === open} onClick={() => choose(i.id)}>{path.join(", then ")}, {spell(i.reports[0].place)}</button></li>)}</ul>
           </section>
         )}
         <h2>By consequence</h2>

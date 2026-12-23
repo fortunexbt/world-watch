@@ -16,7 +16,7 @@ export const INK: Record<Hazard, [number, number, number]> = {
 };
 const CHANNEL: Partial<Record<Hazard, 0 | 1 | 2>> = { flood: 0, cyclone: 0, winter: 1, cold: 1, wind: 2, storm: 2, heat: 2 };
 const CANARY: [number, number, number] = [0.98, 0.91, 0.55];
-const circle = (at: LonLat, km: number, n = 96): LonLat[] => Array.from({ length: n + 1 }, (_, i) => travel(at, (i * 360) / n, km / 111.195));
+const circle = (at: LonLat, km: number, n = 108): LonLat[] => Array.from({ length: n + 1 }, (_, i) => travel(at, (i * 360) / n, km / 111.195));
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 /** Owns the picture: camera, input, and what is lit at the current clock. React owns everything else. */
@@ -182,7 +182,7 @@ export class Stage {
         if (s && Math.round(hours) % 24 === 0) lines.push({ points: circle(t.at, s.p90), ink: [...CANARY, 0.85], width: 1.5, dash: true });
       }
     }
-    if (!c && i.hazard !== "earthquake") for (const x of i.reports) for (const points of x.rings ?? []) lines.push({ points: [...points, points[0]], ink: [...INK[i.hazard], 0.35 + 0.15 * (x.step ?? 0)] as Outline["ink"], width: 1.3 });
+    if (!c && i.hazard !== "earthquake") for (const x of i.reports) for (const points of x.rings ?? []) lines.push({ points: [...points, points[0]], ink: [...INK[i.hazard], 0.1 + 0.09 * (x.step ?? 0)] as Outline["ink"], width: 1 });
     p.setOutlines(lines);
   }
 
@@ -306,7 +306,9 @@ export class Stage {
     const face = `"Schibsted Grotesk", sans-serif`;
     const write = (text: string, x: number, y: number, font: string, ink: string, force = false) => {
       g.font = font;
-      const w = g.measureText(text).width, b: [number, number, number, number] = [x - 3, y - 9, x + w + 3, y + 9];
+      const w = g.measureText(text).width;
+      if (x + w > v.width - 6) x -= w + 18;
+      const b: [number, number, number, number] = [x - 3, y - 9, x + w + 3, y + 9];
       if (!force && taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) return false;
       taken.push(b);
       g.strokeStyle = "rgba(5,8,22,.85)"; g.lineWidth = 3.5; g.strokeText(text, x, y);

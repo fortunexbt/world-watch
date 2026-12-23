@@ -11,7 +11,7 @@ export const drumStart = (now: number) => Math.floor(now / DAY) * DAY - 6 * DAY;
  * swings the line by its magnitude; warnings and storms lie under it as bars from the hour they began.
  */
 export function Drum({ incidents, histories, clock, now, live, focus, onClock, onLive }: { incidents: Incident[]; histories: Record<string, History>; clock: number; now: number; live: boolean; focus: string | null; onClock: (t: number) => void; onLive: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null), holding = useRef(false), start = drumStart(now);
+  const canvas = useRef<HTMLCanvasElement>(null), holding = useRef<{ x: number; t: number } | null>(null), start = drumStart(now);
   useEffect(() => {
     const c = canvas.current!;
     const draw = () => {
@@ -62,18 +62,22 @@ export function Drum({ incidents, histories, clock, now, live, focus, onClock, o
     watch.observe(c);
     return () => watch.disconnect();
   }, [incidents, histories, clock, now, focus, start]);
+  const go = (t: number) => { if (t >= now) onLive(); else onClock(Math.max(start, t)); };
   const at = (e: { clientX: number; clientY: number }) => {
     const b = canvas.current!.getBoundingClientRect(), d = Math.max(0, Math.min(6, Math.floor(((e.clientY - b.top) / b.height) * 7))), f = Math.max(0, Math.min(0.9999, (e.clientX - b.left - 50) / (b.width - 58)));
-    const t = start + (d + f) * DAY;
-    if (t >= now) onLive(); else onClock(t);
+    return start + (d + f) * DAY;
   };
   return (
     <canvas
       ref={canvas} className="drum" role="slider" tabIndex={0} aria-label="The last seven days, one line per UTC day" aria-valuemin={start} aria-valuemax={now} aria-valuenow={Math.round(clock)}
       aria-valuetext={live ? "Now" : new Date(clock).toUTCString()}
-      onPointerDown={(e) => { holding.current = true; e.currentTarget.setPointerCapture(e.pointerId); at(e); }}
-      onPointerMove={(e) => holding.current && at(e)} onPointerUp={() => (holding.current = false)} onPointerCancel={() => (holding.current = false)}
-      onKeyDown={(e) => { const s = { ArrowLeft: -9e5, ArrowRight: 9e5, ArrowUp: -DAY, ArrowDown: DAY }[e.key]; if (e.key === "End") { e.preventDefault(); onLive(); } else if (s) { e.preventDefault(); if (clock + s >= now) onLive(); else onClock(Math.max(start, clock + s)); } }}
+      onPointerDown={(e) => { const t = at(e); holding.current = { x: e.clientX, t }; e.currentTarget.setPointerCapture(e.pointerId); go(t); }}
+      onPointerMove={(e) => {
+        const h = holding.current;
+        // The lines are thinner than a fingertip, so a finger moves along time and never hops a day by accident.
+        if (h) go(e.pointerType === "touch" ? h.t + ((e.clientX - h.x) / (e.currentTarget.clientWidth - 58)) * DAY : at(e));
+      }} onPointerUp={() => (holding.current = null)} onPointerCancel={() => (holding.current = null)}
+      onKeyDown={(e) => { const s = { ArrowLeft: -9e5, ArrowRight: 9e5, ArrowUp: -DAY, ArrowDown: DAY }[e.key]; if (e.key === "End") { e.preventDefault(); onLive(); } else if (s) { e.preventDefault(); go(clock + s); } }}
     />
   );
 }

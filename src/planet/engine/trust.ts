@@ -81,7 +81,7 @@ export function readings(h: History) {
   });
 }
 
-export function buildTrust(histories: History[], span: [string, string], storms: Trust["storms"] = [], traceCount = 260): Trust {
+export function buildTrust(histories: History[], span: [string, string], storms: Trust["storms"] = [], traceCount = 700): Trust {
   const kinds: Kind[] = ["early", "body", "moment", "local"];
   const empty = <T>(make: () => T) => Object.fromEntries(kinds.map((k) => [k, AGES.map(make)])) as Record<Kind, T[]>;
   const magnitude = empty<Moves>(() => ({})), distances = empty<number[]>(() => []);

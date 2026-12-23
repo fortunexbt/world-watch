@@ -20,7 +20,8 @@ canvas { display: block; }
 ul, ol { list-style: none; padding: 0; }
 
 .desk { position: relative; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / 336px minmax(0, 1fr) 430px; overflow: hidden; }
-.planet, .labels { position: absolute; inset: 0; width: 100%; height: 100%; }
+.planet, .labels { grid-area: 1 / 2 / 3 / 3; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.labels { position: relative; }
 .planet { --wheel: zoom; touch-action: none; cursor: grab; }
 .planet:active { cursor: grabbing; }
 .planet:focus-visible { outline-offset: -4px; }
@@ -39,7 +40,7 @@ ul, ol { list-style: none; padding: 0; }
 .views .zoom { width: 40px; text-align: center; font-size: 21px; font-weight: 500; }
 
 .time { grid-area: 3 / 2; padding: 0 22px 20px; }
-.time p { display: flex; justify-content: space-between; align-items: center; min-height: 32px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.time p { display: flex; justify-content: space-between; align-items: center; min-height: 32px; color: var(--dim); }
 .time button { color: var(--canary); font-weight: 600; min-height: 32px; }
 .drum { width: 100%; height: 126px; touch-action: none; cursor: ew-resize; }
 
@@ -48,15 +49,17 @@ ul, ol { list-style: none; padding: 0; }
 .wire h2 { font-size: 15px; font-weight: 700; margin: 22px 0 6px; color: #fff; }
 .wire li button { display: block; width: 100%; padding: 8px 0; min-height: 44px; }
 /* The wire fades with consequence: size and light carry the ranking, so nothing needs a badge. */
-.wire ol li { --bright: calc(42% + 58% * var(--w)); }
+.wire ol li { --bright: calc(66% + 34% * var(--w)); }
 .wire ol strong { display: block; font-weight: calc(500 + 260 * var(--w)); font-size: calc(14px + 9px * var(--w) * var(--w)); line-height: 1.2; letter-spacing: -.01em; color: color-mix(in oklab, rgb(var(--ink)) 22%, #fff); opacity: var(--bright); }
 .wire ol span { display: block; font-size: 13px; line-height: 1.35; color: var(--dim); margin-top: 3px; }
 .wire ol button:hover strong { opacity: 1; }
 .wire ol button[aria-current="true"] strong { color: var(--canary); opacity: 1; }
 .wire .news { color: var(--pale); }
+.wire .news li button { min-height: 0; padding: 5px 0; }
+.wire .news li button[aria-current="true"] { color: var(--canary); }
 .wire .news li button, .wire .news li span { font-size: 14px; line-height: 1.3; color: var(--pale); }
 .wire .news li button:hover { color: var(--canary); }
-.wire .news li span { display: block; padding: 8px 0; color: var(--dim); }
+.wire .news li span { display: block; padding: 5px 0; color: var(--dim); }
 .wire .news p { color: var(--dim); font-size: 13.5px; }
 .wire .more, .wire footer button { color: var(--canary); font-weight: 600; min-height: 44px; }
 .wire footer { margin-top: 20px; font-size: 12.5px; color: var(--dim); }
@@ -73,23 +76,24 @@ ul, ol { list-style: none; padding: 0; }
 .slip p + p { margin-top: 8px; }
 .slip .quiet { font-size: 13px; line-height: 1.4; opacity: .8; margin-top: 8px; }
 .number { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; margin-top: 16px; min-height: 84px; }
-.number .big { font-size: 88px; font-weight: 850; line-height: .86; letter-spacing: -.055em; font-variant-numeric: tabular-nums; min-width: 122px; }
+.number .none { opacity: .3; }
+.number .big { font-size: 92px; font-weight: 850; line-height: .86; letter-spacing: -.055em; min-width: 122px; }
 .number .age { font-size: 14px; line-height: 1.3; }
 .number .band { font-weight: 700; font-size: 15px; line-height: 1.25; margin-top: 5px; }
 .funnel { width: calc(100% + 12px); height: 178px; margin-top: 12px; touch-action: pan-y; cursor: ew-resize; }
 .key { font-size: 13px; opacity: .8; margin-top: 6px; }
 .actions { display: flex; gap: 8px; margin: 14px 0 16px; }
-.actions button { min-height: 44px; padding: 0 14px; font-weight: 700; background: var(--ink); color: var(--canary); }
+.actions button { white-space: nowrap; min-height: 44px; padding: 0 14px; font-weight: 700; background: var(--ink); color: var(--canary); }
 .actions button + button { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .actions button:hover { background: #2a357a; color: #fff; }
 .takes button, .takes li > p { display: grid; grid-template-columns: 64px 1fr; gap: 0 8px; width: 100%; padding: 6px 0; line-height: 1.35; }
 .takes li > p { display: block; padding-left: 72px; font-size: 13px; opacity: .8; }
-.takes time { font-variant-numeric: tabular-nums; font-weight: 600; }
+.takes time { font-weight: 600; }
 .takes i { font-style: normal; opacity: .72; }
 .takes .change b { font-weight: 800; }
-.takes .later { opacity: .34; }
+.takes .later { opacity: .45; }
 .takes button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.slip table { width: 100%; border-collapse: collapse; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.slip table { width: 100%; border-collapse: collapse; margin-top: 10px; }
 .slip th, .slip td { text-align: right; padding: 4px 0; font-weight: 400; }
 .slip th:first-child { text-align: left; }
 .slip thead th { font-size: 13px; opacity: .8; vertical-align: bottom; }
@@ -98,34 +102,35 @@ ul, ol { list-style: none; padding: 0; }
 .misses td span { position: absolute; right: 0; top: 4px; bottom: 4px; background: rgb(17 23 58 / .14); }
 .slip blockquote { font-size: 14px; }
 .slip blockquote p + p { margin-top: 6px; }
-.records li { padding: 7px 0; }
-.records a { font-weight: 650; display: block; }
-.records span { font-size: 13px; opacity: .8; }
-.formula { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.records li { padding: 0; }
+.records a { display: block; min-height: 44px; padding: 7px 0; text-decoration: none; }
+.records b { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.records span { display: block; font-size: 13px; opacity: .8; }
+.formula { font-size: 18px; font-weight: 700; }
 .slip .end { margin-top: 26px; font-size: 13px; opacity: .8; }
 
 @media (max-width: 1200px) { .desk { grid-template-columns: 290px minmax(0, 1fr) 390px; } .paper { margin-right: 0; } }
 @media (max-width: 900px) {
   .desk { display: flex; flex-direction: column; height: auto; overflow: visible; }
-  .planet, .labels { position: fixed; inset: 0 0 auto; height: 54svh; }
+  .planet, .labels { position: fixed; inset: 0 0 auto; height: 46svh; }
   .planet { --wheel: scroll; touch-action: pan-y; }
   .mast { padding: calc(14px + env(safe-area-inset-top)) 16px 0; pointer-events: none; }
   .mast h1 { font-size: 21px; }
   .mast p { font-size: 13.5px; margin-top: 3px; max-width: 40ch; }
-  .hole { margin: 6px 12px 0; height: 32svh; }
+  .hole { margin: 2px 12px 0; height: 29svh; flex: none; }
   .views { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 6px; margin: 0; }
   .views .zoom { display: none; }
-  .paper { margin: 8px 0 0; overflow: visible; }
+  .paper { margin: 0; overflow: visible; }
   .slip { padding: 18px 16px 30px; }
   .slip h2 { font-size: 24px; }
   .number { margin-top: 10px; min-height: 70px; }
   .number .big { font-size: 74px; min-width: 104px; }
   .funnel { height: 158px; margin-top: 8px; }
-  .time { background: var(--night); padding: 14px 16px 6px; }
-  .drum { touch-action: pan-y; height: 154px; }
-  .time button { min-height: 44px; }
+  .time { padding: 0 16px 8px; }
+  .time p { font-size: 13.5px; }
+  .time button { min-height: 44px; margin: -6px 0; }
+  .drum { touch-action: none; height: 91px; }
   .wire { background: var(--night); overflow: visible; padding: 10px 16px calc(28px + env(safe-area-inset-bottom)); }
-  .wire footer button { min-height: 44px; }
-  .records a, .takes button { min-height: 44px; }
+  .wire footer button, .wire .news li button, .takes button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .slip { animation: none; } }

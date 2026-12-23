@@ -23,7 +23,7 @@ export function Funnel({ history, trust, minutes, nowMinutes, onMinutes }: { his
       if (!w) return;
       c.width = w * dpr; c.height = h * dpr;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const left = 34, right = 6, top = 10, foot = 22, wide = w - left - right, tall = h - top - foot, mid = top + tall / 2;
+      const left = 34, right = 6, top = 11, foot = 22, wide = w - left - right, tall = h - top - foot, mid = top + tall / 2;
       const X = (m: number) => left + toX(m) * wide, Y = (d: number) => mid - (Math.max(-0.65, Math.min(0.65, d)) / 0.65) * (tall / 2);
       const known = asKnown(history.origins, history.origin + minutes * 60000), current = asKnown(history.origins, Infinity), kind = kindOf((known ?? current)?.type ?? "mww");
 
@@ -40,7 +40,7 @@ export function Funnel({ history, trust, minutes, nowMinutes, onMinutes }: { his
       trust.traces.forEach((t, i) => {
         if (t.kind !== kind && t.kind !== "early") return;
         const wobble = (((i * 7919) % 97) / 97 - 0.5) * 0.045;
-        g.strokeStyle = `rgba(${INK},${t.steps.length > 1 ? 0.34 : 0.09})`;
+        g.strokeStyle = `rgba(${INK},${t.steps.length > 1 ? 0.3 : 0.05})`;
         g.beginPath();
         t.steps.forEach(([m, d], k) => { const x = X(m), y = Y(d / 10 + wobble); if (k) g.lineTo(x, Y(t.steps[k - 1][1] / 10 + wobble)); if (k) g.lineTo(x, y); else g.moveTo(x, y); });
         g.lineTo(X(LAST), Y(wobble));
@@ -65,10 +65,10 @@ export function Funnel({ history, trust, minutes, nowMinutes, onMinutes }: { his
       g.textAlign = "center";
       for (const [m, label] of TICKS) { g.fillText(label, Math.min(w - 22, X(m)), h - 8); g.fillRect(X(m), h - foot, 1, 4); }
 
-      const x = X(minutes);
-      g.fillStyle = `rgb(${INK})`; g.fillRect(x - 1, top - 4, 2, tall + 8);
-      g.beginPath(); g.arc(x, top + tall + 4, 7, 0, 7); g.fill();
-      g.fillStyle = "#FBEB9A"; g.beginPath(); g.arc(x, top + tall + 4, 2.6, 0, 7); g.fill();
+      const x = X(minutes), knob = top - 2;
+      g.fillStyle = `rgb(${INK})`; g.fillRect(x - 1, knob, 2, tall + 14);
+      g.beginPath(); g.arc(x, knob, 7, 0, 7); g.fill();
+      g.fillStyle = "#FBEB9A"; g.beginPath(); g.arc(x, knob, 2.6, 0, 7); g.fill();
     };
     draw();
     const watch = new ResizeObserver(draw);

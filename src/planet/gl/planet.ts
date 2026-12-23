@@ -35,7 +35,7 @@ export class Planet {
   private vaos: Record<string, { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number }> = {};
   private textures: Record<string, WebGLTexture> = {};
   private storms: { storm: Storm; curtain: number; offset: number }[] = [];
-  private dynamic: { offset: number; count: number; dash: boolean; width: number }[] = [];
+  private dynamic: { offset: number; count: number; width: number }[] = [];
   private dpr = 1;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -123,14 +123,15 @@ export class Planet {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   }
 
-  private segments(name: string, lines: { points: LonLat[]; ink?: Colour }[], inked = false) {
+  private segments(name: string, lines: { points: LonLat[]; ink?: Colour; dash?: boolean }[], inked = false) {
     const total = lines.reduce((s, l) => s + Math.max(0, l.points.length - 1), 0);
     const from = new Float32Array(total * 2), to = new Float32Array(total * 2), ink = new Float32Array(inked ? total * 4 : 0);
     let o = 0;
     for (const l of lines) for (let i = 1; i < l.points.length; i++, o++) {
       from[o * 2] = l.points[i - 1][0] * RAD; from[o * 2 + 1] = l.points[i - 1][1] * RAD;
       to[o * 2] = l.points[i][0] * RAD; to[o * 2 + 1] = l.points[i][1] * RAD;
-      if (inked) ink.set(l.ink!, o * 4);
+      // A dashed line leaves out one stretch in three.
+      if (inked && !(l.dash && i % 3 === 0)) ink.set(l.ink!, o * 4);
     }
     this.vertices(name, "line", [["aFrom", 2, from, 1], ["aTo", 2, to, 1], ["aCorner", 1, new Float32Array([0, 1, 2, 3])], ...(inked ? ([["aInk", 4, ink, 1]] as [string, number, Float32Array, number][]) : [])], total);
   }
@@ -194,12 +195,12 @@ export class Planet {
     this.texture("warned", c, 0, 0);
   }
   setOutlines(lines: Outline[]) {
-    const sorted = [...lines].sort((a, b) => Number(!!a.dash) - Number(!!b.dash) || (a.width ?? 1) - (b.width ?? 1));
+    const sorted = [...lines].sort((a, b) => (a.width ?? 1) - (b.width ?? 1));
     this.dynamic = [];
     let at = 0;
     for (const l of sorted) {
-      const n = Math.max(0, l.points.length - 1), last = this.dynamic.at(-1), dash = !!l.dash, width = l.width ?? 1;
-      if (last && last.dash === dash && last.width === width) last.count += n; else this.dynamic.push({ offset: at, count: n, dash, width });
+      const n = Math.max(0, l.points.length - 1), last = this.dynamic.at(-1), width = l.width ?? 1;
+      if (last && last.width === width) last.count += n; else this.dynamic.push({ offset: at, count: n, width });
       at += n;
     }
     this.segments("outlines", sorted, true);
@@ -283,7 +284,6 @@ export class Planet {
     p = this.use("line");
     const inkAt = gl.getAttribLocation(p.id, "aInk"), heightAt = gl.getAttribLocation(p.id, "aHeight");
     gl.vertexAttrib2f(heightAt, 0, 0);
-    gl.uniform1f(p.at("uDash"), 0);
     for (const [name, ink, width] of [["graticule", [0.25, 0.34, 0.7, 0.16], 1], ["borders", [0.36, 0.45, 0.8, 0.3], 1], ["coast", [0.42, 0.53, 0.92, 0.5], 1]] as const) {
       const a = this.vaos[name];
       if (!a?.count) continue;
@@ -338,7 +338,7 @@ export class Planet {
           gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, part.offset * size * 4);
         }
         gl.vertexAttrib2f(heightAt, 0, 0);
-        gl.uniform1f(p.at("uWidth"), part.width); gl.uniform1f(p.at("uDash"), part.dash ? 9 : 0);
+        gl.uniform1f(p.at("uWidth"), part.width);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, part.count);
       }
     }

@@ -106,13 +106,13 @@ export const line = {
   vertex: `#version 300 es
 ${PROJECT}
 in vec2 aFrom; in vec2 aTo; in vec4 aInk; in vec2 aHeight; in float aCorner;
-uniform float uWidth; out vec4 vInk; out float vSide; out float vAlong; uniform float uAlpha;
+uniform float uWidth; out vec4 vInk; out float vSide; uniform float uAlpha;
 void main() {
   float la = relative(aFrom.x), lb = relative(aTo.x);
   vec3 a = place(la, aFrom.y, aHeight.x), b = place(lb, aTo.y, aHeight.y);
   float end = mod(aCorner, 2.), side = aCorner < 2. ? -1. : 1.;
   vSide = side; vInk = aInk; vInk.a *= uAlpha;
-  vec2 along = b.xy - a.xy; float len = length(along); vAlong = end * len;
+  vec2 along = b.xy - a.xy; float len = length(along);
   if (a.z <= 0. || b.z <= 0. || abs(la - lb) > PI || len < 1e-4) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec2 normal = vec2(-along.y, along.x) / len;
   vec2 p = mix(a.xy, b.xy, end) + normal * side * (uWidth + 1.) * .5;
@@ -120,10 +120,9 @@ void main() {
   gl_Position = vec4(p / uScreen * 2., 0., 1.);
 }`,
   fragment: `#version 300 es
-precision highp float; in vec4 vInk; in float vSide; in float vAlong; out vec4 colour; uniform float uWidth; uniform float uDash;
+precision highp float; in vec4 vInk; in float vSide; out vec4 colour; uniform float uWidth;
 void main() {
   float a = clamp((uWidth + 1.) * .5 * (1. - abs(vSide)) + .0, 0., 1.);
-  if (uDash > 0. && fract(vAlong / uDash) > .55) discard;
   colour = vec4(vInk.rgb * vInk.a * a, 0.);
 }`,
 };
@@ -147,7 +146,8 @@ void main() {
   float night = 1. - .35 * smoothstep(-.1, .25, dot(n, uSun));
   float limb = mix(smoothstep(0., .35, p.z), 1., uMorph);
   vec3 lamp = vec3(1., .80, .50);
-  float level = uGain * mix(.20, .62, sqrt(near)) * night * limb;
+  // The whole world in a small disc packs many lights to a pixel, so each gives less.
+  float level = uGain * mix(.20, .62, sqrt(near)) * night * limb * clamp(pow(uRadius / 420., 1.2), .22, 1.);
   vInk = lamp * level + (vec3(.55, .74, 1.) * w.x * .5 + vec3(.9, .95, 1.) * w.y * .9) * limb;
   vInk = mix(vInk, vec3(1., .97, .90) * (.55 + .75 * shaken), shaken > 0. ? uPower : 0.);
   gl_PointSize = uDpr * (mix(1.15, 2.6, near) + w.y * 1.4 + shaken * uPower * (1.2 + near * 1.6));
@@ -169,7 +169,7 @@ void main() {
   float seed = fract(sin(dot(aAt, vec2(127.1, 311.7))) * 43758.5);
   float breath = .78 + .22 * sin(uTime * (1.2 + seed * 2.) + seed * 40.);
   float near = clamp((uRadius - 420.) / 3000., 0., 1.);
-  vInk = mix(vec3(.95, .23, .06), vec3(1., .66, .25), aPower) * (.16 + .75 * aPower) * breath * uAlpha * mix(smoothstep(0., .3, p.z), 1., uMorph);
+  vInk = mix(vec3(.95, .23, .06), vec3(1., .66, .25), aPower) * (.16 + .75 * aPower) * breath * uAlpha * clamp(pow(uRadius / 900., 1.3), .10, 1.) * mix(smoothstep(0., .3, p.z), 1., uMorph);
   gl_PointSize = uDpr * (1.5 + aPower * 5.5) * (1. + near * 1.4);
 }`,
   fragment: `#version 300 es

@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import type { History } from "../engine/history";
-import { asKnown } from "../engine/history";
 import type { Trust } from "../engine/trust";
 import { ISSUER } from "../engine/types";
 import type { Incident } from "../engine/world";
@@ -9,7 +8,7 @@ import { Funnel } from "./Funnel";
 
 const stamp = (t: number) => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 
-interface Props { incident: Incident; history?: History; trust: Trust | null; clock: number; now: number; live: boolean; playing: boolean; onClock: (t: number) => void; onReplay: () => void; onCloser: (on: boolean) => void; close: boolean }
+interface Props { incident: Incident; history?: History; trust: Trust | null; clock: number; now: number; live: boolean; playing: boolean; onClock: (t: number) => void; onReplay: () => void; onNow: () => void; onCloser: (on: boolean) => void; close: boolean }
 
 function Records({ i }: { i: Incident }) {
   const shown = i.reports.slice(0, 8);
@@ -19,8 +18,10 @@ function Records({ i }: { i: Incident }) {
       <ul className="records">
         {shown.map((r) => (
           <li key={r.key}>
-            <a href={r.url} target="_blank" rel="noreferrer">{ISSUER[r.source].short}: {r.source === "usgs" ? r.title : r.source === "gdacs" ? `${r.title}${r.level ? `, ${r.level}` : ""}` : `${r.title}, ${r.place.split(";")[0]}`}</a>
-            <span>Updated {stamp(r.updated)}{r.upstream && r.source === "gdacs" ? `, hazard data from ${r.upstream}` : ""}</span>
+            <a href={r.url} target="_blank" rel="noreferrer">
+              <b>{ISSUER[r.source].short}: {r.source === "usgs" ? r.title : r.source === "gdacs" ? `${r.title}${r.level ? `, ${r.level}` : ""}` : `${r.title}, ${r.place.split(";")[0]}`}</b>
+              <span>Updated {stamp(r.updated)}{r.upstream && r.source === "gdacs" ? `, hazard data from ${r.upstream}` : ""}</span>
+            </a>
           </li>
         ))}
       </ul>
@@ -29,24 +30,24 @@ function Records({ i }: { i: Incident }) {
   );
 }
 
-function Quake({ incident, history, trust, clock, now, live, playing, onClock, onReplay, onCloser, close }: Props & { history: History; trust: Trust }) {
+function Quake({ incident, history, trust, clock, now, live, playing, onClock, onReplay, onNow, onCloser, close }: Props & { history: History; trust: Trust }) {
   const r = incident.reports[0], age = Math.max(0, (now - r.start) / 60000), minutes = live ? age : Math.max(0, (clock - r.start) / 60000);
   const read = reading(history, minutes), says = trustLines(trust, read), band = likely(trust, read), all = useMemo(() => takes(history), [history]), known = clock;
-  const settled = asKnown(history.origins, Infinity);
   return (
     <>
       <div className="number">
-        <output className="big" aria-live="off">{read.magnitude === null ? "–" : read.magnitude.toFixed(1)}</output>
+        <output className={read.magnitude === null ? "big none" : "big"} aria-live="off">{read.magnitude === null ? "?" : read.magnitude.toFixed(1)}</output>
         <div>
           <p className="age">{live ? `The number now, ${since(age * 60000)} after the shaking` : read.magnitude === null ? `${since(minutes * 60000)} after the shaking, no agency had published` : `What ${read.who} said ${since(minutes * 60000)} after the shaking`}</p>
           {band && <p className="band">{band[0].toFixed(1) === band[1].toFixed(1) ? `Nine in ten like it stayed at ${band[0].toFixed(1)}.` : `Nine in ten like it ended between ${band[0].toFixed(1)} and ${band[1].toFixed(1)}.`}</p>}
         </div>
       </div>
       <Funnel history={history} trust={trust} minutes={minutes} nowMinutes={age} onMinutes={(m) => onClock(r.start + m * 60000)} />
-      <p className="key">Thin lines are past magnitudes finding their final value. The heavy one is this earthquake. Drag along it to move the clock.</p>
+      <p className="key">Thin lines are past magnitudes on the way to their final value, the heavy one is this earthquake. Drag to move the clock.</p>
       <div className="actions">
-        <button onClick={onReplay}>{playing ? "Stop" : "Replay from the first shake"}</button>
+        <button onClick={onReplay}>{playing ? "Stop" : "Replay"}</button>
         <button onClick={() => onCloser(!close)}>{close ? "Whole planet" : "Go closer"}</button>
+        {!live && !playing && <button onClick={onNow}>Now</button>}
       </div>
       <p>{says.magnitude} {says.place}</p>
       {says.loss && <p>{says.loss}</p>}
@@ -66,7 +67,6 @@ function Quake({ incident, history, trust, clock, now, live, playing, onClock, o
         </ol>
         {history.undated > 0 && <p className="quiet">{history.undated} more version{history.undated > 1 ? "s" : ""} carr{history.undated > 1 ? "y" : "ies"} no usable time and {history.undated > 1 ? "are" : "is"} left out.</p>}
       </section>
-      {settled && null}
     </>
   );
 }
@@ -93,7 +93,7 @@ function Issued({ incident }: { incident: Incident }) {
   const worst = [...incident.reports].filter((r) => r.text).sort((a, b) => (b.step ?? 0) - (a.step ?? 0))[0];
   return (
     <>
-      {worst && <section><h3>In the issuer's words</h3><blockquote>{worst.text!.split(/\n{2,}/).slice(0, 4).map((p, k) => <p key={k}>{p.replace(/\n/g, " ")}</p>)}</blockquote><p className="quiet">{ISSUER[worst.source].long}, {worst.place.split(";").slice(0, 3).join(",")}</p></section>}
+      {worst && <section><h3>In the issuer's words</h3><blockquote>{worst.text!.split(/\n{2,}/).map((t) => t.replace(/^[.\s]+/, "")).filter((t) => /[a-z]/.test(t)).slice(0, 4).map((p, k) => <p key={k}>{p.replace(/\n/g, " ")}</p>)}</blockquote><p className="quiet">{ISSUER[worst.source].long}, {worst.place.split(";").slice(0, 3).join(",")}</p></section>}
       <p className="quiet">{incident.reports.some((r) => r.source === "nws" || r.source === "eccc") ? "These services publish only the warnings now in force, so there is no record here of how they changed." : "GDACS keeps the latest version only, so there is no record here of how this one changed."}</p>
     </>
   );
