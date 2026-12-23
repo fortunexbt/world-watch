@@ -107,7 +107,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   useEffect(() => { stage.current?.setClock(time); }, [time]);
   useEffect(() => { const s = stage.current; if (s) s.onPick = choose; }, [choose]);
   const shown = useRef<string | null>(null);
-  useEffect(() => { stage.current?.open(incident, shown.current !== open); shown.current = open; }, [incident, open]);
+  useEffect(() => { stage.current?.open(incident, shown.current !== incident?.id); shown.current = incident?.id ?? null; }, [incident]);
   useEffect(() => {
     // An event with no stored history gets it when opened.
     if (!incident || incident.reports[0].source !== "usgs" || histories[incident.id]) return;
@@ -161,7 +161,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
       </div>
       <div className="time">
         <p>{live ? "The week, one line a day" : `${new Date(time).toUTCString().slice(5, 22)} UTC, as published by then`}{!live && <button onClick={() => setClock(null)}>Back to now</button>}</p>
-        <Drum incidents={incidents} histories={histories} clock={time} now={now} live={live} focus={open} onClock={setClock} onLive={() => setClock(null)} />
+        <Drum incidents={incidents} histories={histories} clock={time} now={now} live={live} focus={incident?.id ?? null} onClock={setClock} onLive={() => setClock(null)} />
       </div>
       <div className="paper" ref={slip}>
         {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} playing={playing} onClock={setClock} onReplay={() => (playing ? setClock(null) : replay(incident))} close={close} onNow={() => setClock(null)} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} />}
@@ -179,7 +179,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
           <section className="news">
             <h2>Numbers that moved</h2>
             <p>{moved.length} of {Object.keys(histories).length} earthquakes this week had the magnitude corrected.</p>
-            <ul>{moved.slice(0, 3).map(({ i, path }) => <li key={i.id}><button aria-current={i.id === open} onClick={() => choose(i.id)}>{path.join(", then ")}, {spell(i.reports[0].place)}</button></li>)}</ul>
+            <ul>{moved.slice(0, 3).map(({ i, path }) => <li key={i.id}><button aria-current={i.id === incident?.id} onClick={() => choose(i.id)}>{path.join(", then ")}, {spell(i.reports[0].place)}</button></li>)}</ul>
           </section>
         )}
         <h2>By consequence</h2>
@@ -189,7 +189,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
             const title = m === null ? headline(i) : headline({ ...i, reports: [{ ...i.reports[0], magnitude: m }, ...i.reports.slice(1)] });
             return (
               <li key={i.id} style={{ "--w": weight, "--ink": `${r * 255} ${g * 255} ${b * 255}` } as React.CSSProperties}>
-                <button aria-current={i.id === open} onClick={() => choose(i.id)}><strong>{title}</strong><span>{reachLine(i)} {issuers(i).map((s) => ISSUER[s].short).join(", ")}</span></button>
+                <button aria-current={i.id === incident?.id} onClick={() => choose(i.id)}><strong>{title}</strong><span>{reachLine(i)} {issuers(i).map((s) => ISSUER[s].short).join(", ")}</span></button>
               </li>
             );
           })}

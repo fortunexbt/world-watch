@@ -31,7 +31,8 @@ try {
       page.on("pageerror", (e) => errors.push(e.message));
       // A feed taken down on purpose is reported by the browser itself; everything else is ours.
       page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|due to access control checks|net::ERR_FAILED/.test(m.text())) errors.push(m.text()); });
-      const shot = (name: string) => page.screenshot({ path: `${out}/${engine.name()}-${size}-${name}.png` });
+      // Hiding the caret makes Playwright inject a style tag, which the page's own policy refuses.
+      const shot = (name: string) => page.screenshot({ path: `${out}/${engine.name()}-${size}-${name}.png`, caret: "initial" });
 
       await feeds(page, []);
       await page.goto(base);
