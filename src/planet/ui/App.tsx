@@ -32,7 +32,8 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ to: number; files: { satellite: string; detections: number }[] } | null>(null);
   const [seen] = useState(readSeen), [news, setNews] = useState<Change[]>([]);
   const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), frame = useRef(0), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
-  const incident = incidents.find((i) => i.id === open) ?? null, time = clock ?? now, live = clock === null;
+  // An event can leave the live feeds while it is open; the page then turns to the one it would have opened on.
+  const incident = incidents.find((i) => i.id === open) ?? incidents.find((i) => histories[i.reports[0].key]?.origins.length) ?? incidents[0] ?? null, time = clock ?? now, live = clock === null;
 
   const stop = useCallback(() => { cancelAnimationFrame(frame.current); setPlaying(false); }, []);
   const setClock = useCallback((t: number | null) => { stop(); setClockState(t); }, [stop]);

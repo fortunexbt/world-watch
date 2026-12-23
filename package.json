@@ -10,6 +10,7 @@
     "preview:static": "vite preview --mode static --host 127.0.0.1 --port 4173",
     "check": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
+    "test:page": "tsx tests/page.ts",
     "collect": "tsx src/collector/cli.ts",
     "worker": "tsx src/worker/cli.ts",
     "migrate": "wrangler d1 migrations apply europe-watch --local",

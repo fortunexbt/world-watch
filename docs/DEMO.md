@@ -1,6 +1,6 @@
 # Demo script
 
-A three-minute walkthrough of `npm run demo`. Start it a couple of minutes before you present, because the first thermal load downloads about 28 MB from NASA. The events on screen are live public data, so they will differ from the ones named here.
+A three-minute walkthrough of the operator console with `npm run demo`. Start it a couple of minutes before you present, because the first thermal load downloads about 28 MB from NASA. The events on screen are live public data, so they will differ from the ones named here.
 
 ## Before you start
 
@@ -9,7 +9,7 @@ npm ci
 npm run demo
 ```
 
-Open the printed address, normally `http://127.0.0.1:4319/?hours=168`. Keep the terminal visible if you want to show the five-minute collection lines.
+Open the printed address, normally `http://127.0.0.1:4319/console.html?hours=168`. Keep the terminal visible if you want to show the five-minute collection lines.
 
 ## 0:00 The map
 

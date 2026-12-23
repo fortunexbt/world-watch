@@ -71,6 +71,7 @@ Node 24 and the committed lockfile. All of these run in CI ("Source checks") and
 npm ci && npx playwright install chromium
 npm run atlas:check && node scripts/atlas-access.mjs --self-test
 npm run audit:public && npm run check && npm test && npm run build
+npx playwright install webkit && npm run build:static && npm run test:page
 ```
 
 Tests inject upstream fetches and model calls and start temporary Vite servers. The browser tests have 60 s limits and time out on a heavily loaded host; rerun them alone before calling a failure real. `npm run eval:severity` and `npm run eval:revisions` reproduce the two evaluations offline.

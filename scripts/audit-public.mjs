@@ -9,14 +9,22 @@ const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
   .filter(Boolean);
 const forbiddenPath =
   /(^|\/)(?:\.openai|\.runtime|\.wrangler|work|node_modules|dist|test-results|playwright-report|evidence)(?:\/|$)|(^|\/)\.(?:worker\.env|dev\.vars(?:\..*)?|env(?:\..*)?)$|\.(?:sqlite(?:3)?|db|pem|p12|key|log)$/i;
-// Screenshots reviewed for public release on 22 October 2026. They show only
-// public source data and the app UI, with no browser chrome, tokens or paths.
+// Screenshots and packed public data reviewed for release on 23 December 2026. They show only
+// public source data and the app UI, with no browser chrome, tokens or paths. Packed files and their licences are in docs/data.md.
 // A new binary fails until it is reviewed and listed here.
 const reviewedBinaries = new Set([
-  "docs/media/world.jpg",
-  "docs/media/thermal.jpg",
-  "docs/media/detail.jpg",
-  "docs/media/mobile.jpg",
+  "docs/media/globe.jpg",
+  "docs/media/close.jpg",
+  "docs/media/storm.jpg",
+  "docs/media/phone.jpg",
+  "public/data/embers.bin.gz",
+  "public/data/lights.bin.gz",
+  "public/data/map.bin.gz",
+  "public/data/nws-zones.bin.gz",
+  "public/data/people.bin.gz",
+  "public/fonts/schibsted-grotesk-latin-ext-wght-normal.woff2",
+  "public/fonts/schibsted-grotesk-latin-wght-normal.woff2",
+  "eval/revisions/histories.jsonl.gz",
 ]);
 const patterns = [
   ["private-key", /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],
