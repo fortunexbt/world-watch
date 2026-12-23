@@ -29,7 +29,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
     return (wanted && incidents.some((i) => i.id === wanted) ? wanted : (incidents.find((i) => snapshot.histories[i.reports[0].key]?.origins.length) ?? incidents[0])?.id) ?? null;
   });
   const [flat, setFlat] = useState(false), [heat, setHeat] = useState(true), [close, setClose] = useState(false), [playing, setPlaying] = useState(false), [more, setMore] = useState(false);
-  const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ from: number; to: number; detections: number } | null>(null);
+  const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ to: number; files: { satellite: string; detections: number }[] } | null>(null);
   const [seen] = useState(readSeen), [news, setNews] = useState<Change[]>([]);
   const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), frame = useRef(0), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
   const incident = incidents.find((i) => i.id === open) ?? null, time = clock ?? now, live = clock === null;
@@ -186,7 +186,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         </ol>
         {known.length > 12 && <button className="more" onClick={() => setMore(!more)}>{more ? "Show the first 12" : `Show all ${known.length}`}</button>}
         <footer>
-          <p>Each light on the globe is 50,000 people. {embers && <>Embers are heat seen by three NASA satellites up to {new Date(embers.to).toUTCString().slice(5, 16)}, not always fire. <button onClick={() => { setHeat(!heat); stage.current?.setHeat(!heat); }}>{heat ? "Hide embers" : "Show embers"}</button></>}</p>
+          <p>Each light on the globe is 50,000 people. {embers && <>Embers are heat seen by {embers.files.filter((f) => f.detections).map((f) => f.satellite).join(" and ")} in the 24 hours before {new Date(embers.to).toUTCString().slice(5, 16)}. Not every one is a fire. <button onClick={() => { setHeat(!heat); stage.current?.setHeat(!heat); }}>{heat ? "Hide embers" : "Show embers"}</button></>}</p>
           <p>Trust figures count {trust.events.toLocaleString("en")} earthquakes from {trust.span[0].slice(0, 7)} to {trust.span[1].slice(0, 7)}. Not a warning service. Follow your local authorities.</p>
           <p>Data: USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth (public domain). GDACS, European Commission (CC BY 4.0). Environment and Climate Change Canada. Kontur Population (CC BY 4.0). <a href="https://github.com/fortunexbt/world-watch">Source and methods</a></p>
         </footer>

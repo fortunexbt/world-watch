@@ -1,86 +1,66 @@
 # World Watch
 
-![World Watch on 18 November 2026, with US flood warnings, Canadian snowfall warnings, worldwide earthquakes and an Orange cyclone alert for India on a pale world chart](docs/media/world.jpg)
+![The globe at night with an earthquake's waves spreading from eastern Turkey, and a yellow sheet showing how its magnitude changed](docs/media/globe.jpg)
 
-World Watch puts what's happening in the world on one flat map, and each marker links back to the public record behind it. Earthquakes from USGS, disaster alerts from GDACS, US storm and flood warnings from the National Weather Service, Canadian weather warnings from Environment and Climate Change Canada, heat detections from three NASA satellites and Copernicus emergency mapping areas reach the map without a language model in the loop. News and other narrative reports take a separate path, where a model extracts claims and the host checks each claim against the text it cites before anything is published.
+World Watch shows what is happening to the planet right now, and how far to trust each number at its age.
 
-It started as Europe Watch, a Europe-only prototype that wasn't useful enough. Routine notices crowded its feed. This version covers the world and is built as a hackathon showcase. The hosted deployment stays paused.
-
-[Demo script](docs/DEMO.md) · [Product vision](docs/VISION.md) · [Backlog](TODO.md) · [Team handoff](docs/HANDOFF.md) · [Source atlas](research/world-atlas)
+The first magnitude for an earthquake comes out within minutes. Then it moves. Drag along the chart and the whole page goes back to what the agencies had published at that minute: the magnitude, the epicentre, the shaking, the loss alert, and the P and S waves as far as they had travelled. Beside the number is the range that nine in ten numbers of that kind and age ended in, counted from the revision records of 2,410 earthquakes. [How I measured that, and where it is weak](docs/revisions.md).
 
 ## Try it
 
-You need Node.js 24 and npm.
+You need Node.js 24 and npm. It needs no server, key or account.
 
 ```sh
 npm ci
+npm run build:static
+npm run preview:static
+```
+
+Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. The hosted deployment is paused, so there's no public address.
+
+## What it does
+
+- Reads USGS, GDACS, the US National Weather Service and Environment and Climate Change Canada in the browser, every five minutes, straight from the issuer.
+- Joins reports of the same event. A USGS earthquake and its GDACS twin become one entry, touching US and Canadian warnings become one storm, aftershocks fold into the main shock. The sheet names each source, links its record and says where the accounts differ.
+- Ranks by consequence. It counts the people in reach on a world population grid, weights them by how hard they are hit, and adds the issuer's alert step. The sum is printed on every sheet.
+- Draws the week as a drum record, one line per UTC day, the way a seismograph does. Drag it and the clock follows.
+- Shows a cyclone's forecast track with a ring at each day: where nine in ten past storms ended up at that lead time.
+- Tells you what changed since you last looked, including corrections and events that were withdrawn. That note stays in your browser.
+
+![The same earthquake close up, with towns, shaking contours and the ring that shows how far epicentres move](docs/media/close.jpg)
+
+![A cyclone standing over the Pacific with its forecast track](docs/media/storm.jpg)
+
+<img src="docs/media/phone.jpg" alt="The page on a phone: the globe on top, the sheet below it" width="300">
+
+Every warm light is 50,000 people. Nothing else on the globe is warm except satellite heat detections.
+
+## How well it works
+
+| Question | Result |
+| --- | --- |
+| Does the replay end at the value in the catalogue? | Yes for all 2,410 earthquakes |
+| Do nine in ten numbers end inside the range? | 93.4% of 3,253 readings from 851 earthquakes the tables never saw |
+| Are GDACS and USGS earthquakes joined correctly without GDACS's own pointer? | 883 of 884 joins right, 3 of 886 missed |
+| Are the waves in the right place? | Within 0.023 s of ObsPy TauP over 168 arrivals |
+
+The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be replayed. PAGER is mostly green, so the figures for red alerts rest on a handful of events. This isn't a warning service.
+
+[Data, licences and methods](docs/data.md) has every source with its licence and hash.
+
+## The operator console
+
+The older half of this repository is a private news desk: collectors, a queue, a local model worker, watch rules and corrections, on a Cloudflare Worker and D1. It has been paused since 21 October 2026. Its map now lives at `/console.html`, and old links with a query string still open it.
+
+```sh
 npm run demo
 ```
 
-The demo starts a throwaway local server and database, pulls the live USGS, GDACS, NWS and ECCC feeds and opens a signed-in view at `http://127.0.0.1:4319/?hours=168`. It refreshes every five minutes. It makes its own random tokens and config in a temporary directory. It doesn't read your private files or call a model. Ctrl-C stops the demo's processes and deletes its data.
-
-On the evening of 22 October 2026 a run published 56 incidents. They included 21 earthquakes, among them an M7.0 quake 191 km east-northeast of Nagqu in China. GDACS issued a Red earthquake alert for China and a Red alert for Typhoon CHAMPI-26 affecting the Philippines, Guam, Japan and Taiwan. The other 34 were NWS and Environment Canada flood and storm warnings, including a blizzard warning for Resolute. The structured brief summed it up from issuer fields alone, and turning on the thermal layer loaded 196,952 detections from the last 24 hours across NOAA-20, NOAA-21 and Suomi NPP.
-
-![Thermal detections from three satellites across every continent, with Copernicus mapping areas listed](docs/media/thermal.jpg)
-
-![Tropical Cyclone AKVAN-26 open in the detail panel, led by a link to its GDACS record and followed by the record's fields](docs/media/detail.jpg)
-
-<img src="docs/media/mobile.jpg" alt="The same view on a phone" width="300">
-
-The screenshots come from a later run on 18 November 2026. They show data from USGS and the US National Weather Service (public domain), Environment and Climate Change Canada (ECCC Data Services End-use Licence), GDACS and the European Commission Joint Research Centre (CC BY 4.0), NASA FIRMS, the Copernicus Emergency Management Service and OpenFreeMap with OpenStreetMap contributors.
-
-## How it works
-
-```mermaid
-flowchart LR
-  subgraph Sources
-    S1[USGS, GDACS, NWS, ECCC<br/>structured records]
-    S2[News and local<br/>narrative reports]
-    S3[NASA FIRMS, Copernicus EMS<br/>on demand]
-  end
-  S1 --> C[Collector<br/>rights and admission checks]
-  S2 --> C
-  C --> D[(D1 queue,<br/>incidents, revisions)]
-  D -->|structured path, no model| P[Publication]
-  D -->|narrative path| W[Local Codex worker<br/>gpt-6-luna]
-  W --> V[Host validation<br/>evidence, place, severity]
-  V --> P
-  P --> A[API and live stream]
-  S3 --> A
-  A --> M[Map, feed and<br/>detail panel]
-```
-
-The parts worth a closer look:
-
-- A structured hazard publishes the moment the collector accepts it. Its impact comes from the issuer's own level. USGS PAGER and GDACS alert levels map to minor, significant and severe, and never to critical, because those levels are modelled loss estimates rather than reported harm. GDACS mixes archived events into its Orange and Red list (62 of 63 on 22 October), so only events it marks as current reach the map.
-- A model can't escalate a claim to severe or critical on its own say-so. The claim has to quote an affirmed consequence from its own cited evidence, such as "120 homes destroyed", or a matching official directive. Negated, hypothetical and drill wording is rejected within the same clause, using 22 lexicon tables that cover 23 languages. Chinese, Japanese and Thai, which don't put spaces between words, use substring matching. Anything the tables don't recognise fails closed. [An offline evaluation](docs/severity-evaluation.md) measures the gate on 1,908 Wikipedia excerpts about 264 earthquakes.
-- When a source corrects or retracts an event, each watch rule that received the original alert gets the correction, even if the corrected location has left their watch area. A new alert fires only when a versioned projection of location, timing, instructions, severity or evidence changes. A reworded headline doesn't count.
-- Geography works across the 180° line. Watch areas, map views and queries treat a box whose west edge is east of its east edge as crossing the dateline, so Fiji and the Aleutians resolve correctly. Place names come from a 34,174-place GeoNames gazetteer covering 244 country codes, with alternate names in local scripts.
-- The thermal layer reads the public 24-hour global files for three satellites and filters by the visible area on the server. When a view holds more than 2,000 detections, it takes the newest one from each cell of a 48 by 24 grid before taking second picks, so one busy region can't hide the rest. The panel says how many it is showing out of how many.
-- Snapshot queries filter by area in SQL before their 1,000-row limit, so a quiet region still shows up beside a busy one. The project exhausted the free D1 read allowance once, and the read path is built around that lesson.
-- The pipeline treats source text as evidence and ignores instructions inside it. The extraction worker runs without tools or file access, and a malicious-input evaluation recorded zero tool attempts.
-
-The test suite has 315 tests, all offline, including intercepted browser runs. One opt-in test needs an authorised Codex host and is skipped by default.
-
-## Honest status
-
-The map, the structured hazard path and the satellite layers work live, as the demo shows. Several things don't yet.
-
-- The five-minute model brief and narrative claims need the local Codex worker. Until a worker has connected, the brief panel shows a structured brief built only from issuer fields, such as GDACS alert levels, affected countries and USGS magnitudes. It is labelled as built without a model, and each statement cites the records it counts.
-- The severity gate has been measured, narrowly. On 1,908 real excerpts in 23 languages, scored against USGS PAGER alert levels, it cuts an always-escalating proposer's false-escalation rate from 100% to 1.8% (95% CI 0.8 to 3.0). Against a keyword proposer it removes only 3.9 points (56.8% to 52.9%), mostly because PAGER models loss while the text reports real deaths. These are deterministic stand-ins, not a model, and cover earthquakes only. The method, licences and limits are in [the evaluation](docs/severity-evaluation.md); reproduce it with `npm run eval:severity`. Recall, relevance precision and a real model's severity accuracy haven't been measured.
-- Most earthquakes show impact unknown, because USGS only issues PAGER alerts for damaging quakes.
-- GDACS events stay live while GDACS lists them as current and end when it stops, which relies on the collector reading GDACS. A stopped collector leaves the last current set on the map.
-- Only USGS and GDACS feed the map worldwide today. NWS and ECCC add polygon warnings for the United States and Canada, and the other enabled sources are European city and agency feeds.
-- No week-long endurance run, restore drill or production capacity measurement has been done. Read [the handoff](docs/HANDOFF.md) and [verification notes](docs/verification.md) before resuming anything.
-
-## Source atlas
-
-The worldwide research target is 50 useful sources per country. The atlas holds 43,211 distinct candidate hosts across 218 country codes, and 11,108 of them are news or curated specialist sources. At the discovery stage, 36 of the 195 target countries reach 50 candidates. None is yet verified as a working integration, and a catalogue entry is a lead rather than coverage. See [the atlas](research/world-atlas) for per-country numbers.
+That starts a throwaway local server and database, reads the four public feeds and opens a signed-in view. It runs no model and Ctrl-C deletes its data. The [architecture](docs/architecture.md), the [severity evaluation](docs/severity-evaluation.md), the [handoff](docs/HANDOFF.md) and the [pause conditions](docs/paused.md) describe it. Its research list of candidate sources is in the [source atlas](research/world-atlas).
 
 ## Check a checkout
 
 ```sh
-npm ci
 npx playwright install chromium
 npm run check
 npm test
@@ -88,31 +68,10 @@ npm run build
 npm run audit:public
 ```
 
-Tests use disposable stores and fixtures, with temporary browser servers. They leave collection and inference stopped.
+`npm run eval:revisions` rebuilds the trust tables and every figure above from the committed records.
 
-## Run an empty local app
+## Data
 
-`npm run demo` is the quickest route. To run the app against your own empty database instead, create an ignored `.dev.vars` with distinct random values.
+USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth, all public domain. GDACS, European Commission Joint Research Centre, CC BY 4.0. Environment and Climate Change Canada, under its Data Services licence. Kontur Population, CC BY 4.0. Type is Schibsted Grotesk, SIL Open Font License.
 
-```dotenv
-EUROPE_WATCH_OWNER_TOKEN=replace-with-a-random-owner-secret
-EUROPE_WATCH_COLLECTOR_TOKEN=replace-with-a-different-collector-secret
-EUROPE_WATCH_WORKER_TOKEN=replace-with-a-different-worker-secret
-```
-
-```sh
-chmod 600 .dev.vars
-npm run migrate
-npm run build
-npm run dev -- --local --var STORAGE_PAUSED:0
-```
-
-Open `http://127.0.0.1:8787` and sign in with the owner token. Deployment identifiers such as these variable names keep the Europe Watch name so a resumed deployment finds its state.
-
-[Worker setup](docs/codex.md) and [hosting configuration](deploy/README.md) need operator-owned credentials. Provider manifests under `.openai/` stay ignored.
-
-## Pick up the work
-
-Start with [AGENTS.md](AGENTS.md), then claim a bounded task from [TODO.md](TODO.md) and follow [CONTRIBUTING.md](CONTRIBUTING.md). [Architecture](docs/architecture.md) maps the implementation, and the [v2 contract proposal](docs/plans/PR1-v2-contracts.md) is the next planned change.
-
-Application code is currently `UNLICENSED`, and public visibility grants no open-source licence. Dependencies and datasets keep their own terms, including [map and gazetteer attribution](docs/gazetteer.md).
+Application code is `UNLICENSED`: you can read it, but public visibility grants no open-source licence.
