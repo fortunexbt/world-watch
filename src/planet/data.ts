@@ -29,7 +29,8 @@ export function unpackLines(bytes: Uint8Array): LonLat[][] {
     o += 2;
     let x = 0, y = 0;
     for (let k = 0; k < n; k++, o += 4) {
-      x += v.getInt16(o, true);
+      // Deltas wrap at 16 bits: the step from 180 to -180 is wider than one.
+      x = ((x + v.getInt16(o, true)) << 16) >> 16;
       y += v.getInt16(o + 2, true);
       line.push([x / 100, y / 100]);
     }

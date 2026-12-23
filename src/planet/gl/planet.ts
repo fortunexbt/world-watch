@@ -32,7 +32,7 @@ export class Planet {
   heat = 1;
   warnFocus = 0;
   private programs: Record<string, Program> = {};
-  private vaos: Record<string, { vao: WebGLVertexArrayObject; count: number }> = {};
+  private vaos: Record<string, { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number }> = {};
   private textures: Record<string, WebGLTexture> = {};
   private storms: { storm: Storm; curtain: number; offset: number }[] = [];
   private dynamic: { offset: number; count: number; dash: boolean; width: number }[] = [];
@@ -93,13 +93,15 @@ export class Planet {
 
   /** Uploads per-vertex data. Typed arrays of 16-bit or 8-bit integers are read as fractions. */
   private vertices(name: string, program: string, parts: [string, number, Float32Array | Uint16Array | Uint8Array, number?][], count: number) {
-    const gl = this.gl, vao = gl.createVertexArray()!;
-    if (this.vaos[name]) gl.deleteVertexArray(this.vaos[name].vao);
+    const gl = this.gl, vao = gl.createVertexArray()!, buffers: WebGLBuffer[] = [], old = this.vaos[name];
+    if (old) { gl.deleteVertexArray(old.vao); old.buffers.forEach((b) => gl.deleteBuffer(b)); }
     gl.bindVertexArray(vao);
     for (const [attribute, size, data, divisor] of parts) {
       const at = gl.getAttribLocation(this.programs[program].id, attribute);
       if (at < 0) continue;
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      const buffer = gl.createBuffer()!;
+      buffers.push(buffer);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
       gl.enableVertexAttribArray(at);
       const type = data instanceof Float32Array ? gl.FLOAT : data instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE;
@@ -107,7 +109,7 @@ export class Planet {
       if (divisor) gl.vertexAttribDivisor(at, divisor);
     }
     gl.bindVertexArray(null);
-    this.vaos[name] = { vao, count };
+    this.vaos[name] = { vao, buffers, count };
   }
   private texture(name: string, source: HTMLCanvasElement | null, w: number, h: number) {
     const gl = this.gl;

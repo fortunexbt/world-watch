@@ -136,8 +136,7 @@ test("the population grid adds up to the world and to known places", () => {
 test("base map files unpack to the world", () => {
   const m = unpackMap(bin("map")), z = unpackZones(bin("nws-zones"));
   assert.ok(m.land.length > 1000 && m.borders.length > 200);
-  // Longitudes run on past 180 so that no line jumps across the map at the date line.
-  assert.ok(m.land.every((l) => l.every(([x, y], i) => Math.abs(y) <= 90.01 && (!i || y === -90 || Math.abs(x - l[i - 1][0]) <= 180))));
+  assert.ok(m.land.flat().every(([x, y]) => Math.abs(x) <= 180.01 && Math.abs(y) <= 90.01));
   assert.ok(z.size > 3500 && z.get("MNZ060")!.length > 0);
   const [r] = drawZones([{ ...area("nws", "z", 0, 0), rings: undefined, zones: ["MNZ060"] }], z);
   assert.ok(km(centre(box(r.rings!)), [-93.3, 45]) < 80);
