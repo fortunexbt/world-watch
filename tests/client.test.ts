@@ -320,7 +320,7 @@ test(
         const id = url.pathname.split("/").pop();
         await route.fulfill({ json: incidents.find((i) => i.id === id) ?? {} });
       });
-      await page.goto("http://127.0.0.1:5199");
+      await page.goto("http://127.0.0.1:5199/console.html");
       const brief = page.locator(".rolling-brief.has-brief");
       await brief.waitFor();
       assert.equal(new URLSearchParams(briefQuery).get("hours"), "168");

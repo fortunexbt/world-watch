@@ -1,6 +1,6 @@
 # Contributing
 
-This is a paused, unfinished prototype. Read [AGENTS.md](AGENTS.md), [the handoff](docs/HANDOFF.md), [the vision](docs/VISION.md) and [TODO.md](TODO.md) first. Public visibility does not supply a code reuse licence; that decision remains with the owner.
+The front page is a static globe. The operator console behind it is a paused, unfinished prototype. Read [AGENTS.md](AGENTS.md), [the handoff](docs/HANDOFF.md), [the vision](docs/VISION.md) and [TODO.md](TODO.md) first. Public visibility does not supply a code reuse licence; that decision remains with the owner.
 
 Choose a bounded task and state which files or responsibility you own. If several people or agents are working, coordinate changes to shared server/client modules and migrations. Do not revert another contributor's edits or silently expand the task into deployment.
 
@@ -10,4 +10,4 @@ For a change, explain the problem, expected behaviour, affected paths, validatio
 
 Do not commit provider manifests, credentials, raw source captures, runtime state, screenshots of private data or operational database exports. Use `.env.example` and safe generic configuration examples. Publish only reviewed evidence that can be redistributed.
 
-Keep the project paused unless the owner explicitly resumes it. No model calls, schedule activation, supervisor installation, paid fallback or deployment is implied by a source change. See [pause and resume](docs/paused.md).
+On 23 December 2026 the owner resumed public hosting of the static page. Collection, the worker and model calls remain paused unless the owner explicitly resumes them. No model calls, schedule activation, supervisor installation, paid fallback or deployment is implied by a source change. See [pause and resume](docs/paused.md).

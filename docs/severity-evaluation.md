@@ -56,7 +56,7 @@ The excerpts are redistributed under CC BY-SA 4.0 with attribution through the p
 - The proposers are bounds, not a model. Nothing here measures a model's real false-escalation rate.
 - Swahili has no data because no article matched. The gate's coverage for it is untested.
 - The gate has no event attribution (see above).
-- The hosted deployment is paused (see `docs/paused.md`), so these results are not on a live page and nothing was measured against live traffic.
+- The console and its pipeline are paused (see `docs/paused.md`), so these results are not on a live page and nothing was measured against live traffic.
 
 ## Reproduce
 

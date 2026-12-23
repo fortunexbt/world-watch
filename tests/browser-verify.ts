@@ -40,7 +40,7 @@ try {
     maxRedirects: 0,
   });
   if (!auth.ok()) throw Error("owner_session_failed");
-  await page.goto(base, { waitUntil: "domcontentloaded" });
+  await page.goto(base + "/console.html", { waitUntil: "domcontentloaded" });
   await page
     .getByRole("button", { name: "Contextual controls" })
     .waitFor({ timeout: 30000 });

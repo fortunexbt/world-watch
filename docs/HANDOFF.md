@@ -2,7 +2,7 @@
 
 ## Status and intended product
 
-The project is paused at the owner's request. Do not resume sources, inference, cloud schedules or local services as part of reading this handoff. `docs/paused.md` describes the operational pause; repository code alone does not prove the current state of any external service.
+On 23 December 2026 the owner resumed public hosting of the static front page. This handoff covers the rest, which stays paused at the owner's request. Do not resume sources, inference, cloud schedules or local services as part of reading this handoff. `docs/paused.md` describes the operational pause; repository code alone does not prove the current state of any external service.
 
 The original specification asks for broad European public-source awareness with durable collection, exact `gpt-6-luna` analysis through supported Codex authentication, and a simple interface: one flat world map centred on Europe, one compact feed and one reusable detail panel. It also asks for source rights, corrections, sleep/quota recovery, useful search and private areas. These remain the product requirements, not a claim that all have been completed.
 

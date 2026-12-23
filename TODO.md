@@ -1,6 +1,6 @@
 # World Watch implementation backlog
 
-**Paused. Unfinished. The current testing experience did not meet the user's usefulness bar.** Do not restart collection, inference, previews, schedules or cloud maintenance while working through this document. Public release of the code does not resume the service.
+**Paused. Unfinished. The current testing experience did not meet the user's usefulness bar.** Do not restart collection, inference, previews, schedules or cloud maintenance while working through this document. Public release of the code does not resume the service. On 23 December 2026 the owner resumed public hosting of the static front page only; nothing in this backlog is resumed by that.
 
 Read `docs/HANDOFF.md`, `AGENTS.md`, `docs/paused.md` and the product direction in `docs/VISION.md`. The original specification remains the broad aspiration; later user corrections take precedence: useful public activity and source-backed intelligence over incident volume, no passenger-train feed, no institutional-notice wall, and one map/feed/detail surface. The user wants a substantial rethink, not another polished wrapper around the same weak feed.
 

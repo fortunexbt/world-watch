@@ -73,7 +73,7 @@ const state = path.join(temp, "state");
 try {
   // A server already on either port would answer the readiness checks below.
   for (const port of [API_PORT, PREVIEW_PORT]) await assertFree(port);
-  if (!existsSync(path.join(root, "dist/index.html")))
+  if (!existsSync(path.join(root, "dist/console.html")))
     execFileSync("npm", ["run", "build"], { cwd: root, stdio: "inherit" });
   execFileSync(
     wrangler,
@@ -127,7 +127,7 @@ try {
   );
   await waitFor(`http://127.0.0.1:${PREVIEW_PORT}/api/health`);
   console.log(
-    `\nWorld Watch demo: http://127.0.0.1:${PREVIEW_PORT}/?hours=168\n` +
+    `\nWorld Watch demo: http://127.0.0.1:${PREVIEW_PORT}/console.html?hours=168\n` +
       "Live USGS earthquakes, GDACS alerts and NWS and ECCC warnings, refreshed every 5 minutes. " +
       "Toggle the thermal layer for NASA FIRMS detections. Ctrl-C stops everything and deletes the demo data.",
   );

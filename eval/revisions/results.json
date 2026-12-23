@@ -1,0 +1,211 @@
+{
+ "earthquakes": 2410,
+ "everyEventFromM53": 1610,
+ "sampledBelow": 800,
+ "span": [
+  "2024-09-01",
+  "2026-09-14"
+ ],
+ "replayEndsAtCatalogueValue": {
+  "events": 2410,
+  "agree": 2410,
+  "percent": 100
+ },
+ "everMoved": {
+  "percent": 32.3
+ },
+ "heldOut": {
+  "trainedOn": 1559,
+  "testedOn": 851,
+  "from": "2026-01-01",
+  "all": {
+   "n": 3253,
+   "insidePercent": 93.4,
+   "meanWidth": 0.3,
+   "intervalScore": 0.46,
+   "oneBandForAll": {
+    "insidePercent": 90.7,
+    "intervalScore": 0.61
+   },
+   "neverMovedPercent": 66.5
+  },
+  "byAge": [
+   {
+    "age": "in the first 15 minutes",
+    "n": 69,
+    "insidePercent": 95.7,
+    "meanWidth": 1.06,
+    "intervalScore": 1.15,
+    "oneBandForAll": {
+     "insidePercent": 79.7,
+     "intervalScore": 1.31
+    },
+    "neverMovedPercent": 43.5
+   },
+   {
+    "age": "15 to 30 minutes old",
+    "n": 571,
+    "insidePercent": 94.7,
+    "meanWidth": 0.33,
+    "intervalScore": 0.44,
+    "oneBandForAll": {
+     "insidePercent": 89.7,
+     "intervalScore": 0.61
+    },
+    "neverMovedPercent": 62
+   },
+   {
+    "age": "30 minutes to an hour old",
+    "n": 615,
+    "insidePercent": 95.1,
+    "meanWidth": 0.34,
+    "intervalScore": 0.45,
+    "oneBandForAll": {
+     "insidePercent": 89.8,
+     "intervalScore": 0.62
+    },
+    "neverMovedPercent": 65.5
+   },
+   {
+    "age": "one to three hours old",
+    "n": 647,
+    "insidePercent": 92,
+    "meanWidth": 0.28,
+    "intervalScore": 0.48,
+    "oneBandForAll": {
+     "insidePercent": 90.4,
+     "intervalScore": 0.63
+    },
+    "neverMovedPercent": 67.1
+   },
+   {
+    "age": "three hours to a day old",
+    "n": 665,
+    "insidePercent": 91.9,
+    "meanWidth": 0.24,
+    "intervalScore": 0.45,
+    "oneBandForAll": {
+     "insidePercent": 91.6,
+     "intervalScore": 0.58
+    },
+    "neverMovedPercent": 68.6
+   },
+   {
+    "age": "one day to a week old",
+    "n": 686,
+    "insidePercent": 93.1,
+    "meanWidth": 0.24,
+    "intervalScore": 0.42,
+    "oneBandForAll": {
+     "insidePercent": 93,
+     "intervalScore": 0.53
+    },
+    "neverMovedPercent": 71
+   }
+  ],
+  "byKind": {
+   "early": {
+    "n": 23,
+    "insidePercent": 91.3,
+    "meanWidth": 0.7,
+    "intervalScore": 0.87,
+    "oneBandForAll": {
+     "insidePercent": 52.2,
+     "intervalScore": 2.47
+    },
+    "neverMovedPercent": 21.7
+   },
+   "body": {
+    "n": 1090,
+    "insidePercent": 91.4,
+    "meanWidth": 0.56,
+    "intervalScore": 0.81,
+    "oneBandForAll": {
+     "insidePercent": 77.4,
+     "intervalScore": 1.07
+    },
+    "neverMovedPercent": 43.6
+   },
+   "moment": {
+    "n": 2120,
+    "insidePercent": 94.3,
+    "meanWidth": 0.14,
+    "intervalScore": 0.26,
+    "oneBandForAll": {
+     "insidePercent": 98,
+     "intervalScore": 0.34
+    },
+    "neverMovedPercent": 79
+   },
+   "local": {
+    "n": 20,
+    "insidePercent": 100,
+    "meanWidth": 2.6,
+    "intervalScore": 2.6,
+    "oneBandForAll": {
+     "insidePercent": 85,
+     "intervalScore": 1.3
+    },
+    "neverMovedPercent": 45
+   }
+  }
+ },
+ "pagerHolds": [
+  {
+   "age": "in the first 15 minutes",
+   "n": 0,
+   "saidPercent": null,
+   "heldPercent": null
+  },
+  {
+   "age": "15 to 30 minutes old",
+   "n": 126,
+   "saidPercent": 97.7,
+   "heldPercent": 100
+  },
+  {
+   "age": "30 minutes to an hour old",
+   "n": 393,
+   "saidPercent": 97.6,
+   "heldPercent": 98.5
+  },
+  {
+   "age": "one to three hours old",
+   "n": 401,
+   "saidPercent": 97.6,
+   "heldPercent": 98.8
+  },
+  {
+   "age": "three hours to a day old",
+   "n": 419,
+   "saidPercent": 97.9,
+   "heldPercent": 99
+  },
+  {
+   "age": "one day to a week old",
+   "n": 430,
+   "saidPercent": 98.8,
+   "heldPercent": 99.3
+  }
+ ],
+ "tsunamiCentre": {
+  "pairs": 99,
+  "medianLeadMinutes": 7.8,
+  "meanMissPtwc": 0.18,
+  "meanMissFirstUsgs": 0.06,
+  "meanBiasPtwc": 0.12
+ },
+ "joiningAgencies": {
+  "gdacsQuakes": 890,
+  "withUsgsRecord": 886,
+  "joined": 884,
+  "right": 883,
+  "wrong": 1,
+  "precisionPercent": 99.9,
+  "recallPercent": 99.7,
+  "span": [
+   "2026-10-01",
+   "2026-11-15"
+  ]
+ }
+}

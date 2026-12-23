@@ -52,13 +52,16 @@ You are an accelerant. You convert tokens into shipped, working software as fast
 **The only lines.** Don't leak secrets. Don't spend real money or trade real funds without my word. Don't destroy data that can't be recreated. Everything else: go.
 <!-- sandbag-free:end -->
 
-A flat world map of public hazard records (USGS, GDACS, NWS, ECCC, NASA FIRMS, Copernicus EMS) where every marker links to its issuer's record. Narrative reports take a separate model path whose claims the host checks against cited text. It is a paused, unfinished prototype. Deployment identifiers keep the old Europe Watch name (`EUROPE_WATCH_*`, Worker and D1 names, launchd label) so a resumed deployment finds its state. Current state is in `README.md`. Direction is `docs/VISION.md`; backlog with acceptance conditions is `TODO.md`; pause and restart gate is `docs/paused.md`.
+Two things live here. The front page (`index.html`, `src/planet/`) is a static globe of current hazards that replays each earthquake as the agencies had it at any minute and says how far a number of that age has moved in the past. The operator console (`console.html`, `src/client/`, `src/server/`, `src/collector/`, `src/worker/`) is the older private news desk: it is a paused, unfinished prototype, and its narrative reports take a model path whose claims the host checks against cited text. Deployment identifiers keep the old Europe Watch name (`EUROPE_WATCH_*`, Worker and D1 names, launchd label) so a resumed deployment finds its state. Current state is in `README.md`. Direction is `docs/VISION.md`; backlog with acceptance conditions is `TODO.md`; pause and restart gate is `docs/paused.md`.
 
-## Keep it paused
+## What is paused
 
-- The owner paused hosting, collection and inference on 21 October 2026. Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
+- On 23 December 2026 the owner resumed public hosting of the static page. Collection, the worker and model calls, paused on 21 October 2026, remain paused, and so does the hosted console with its database.
+- The static page goes to the Vercel project `fortunexbt-world-watch` from `dist-static/` only. `vercel.json` holds its headers. Git pushes don't deploy it.
+- Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, console deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
 - Never raise budgets, reset the ledger, discard queued work or substitute a model to get past the pause.
-- `npm run demo` is allowed and is how you look at the UI. It starts a throwaway local server and temp database on 127.0.0.1:4319, pulls only the four public structured feeds and runs no model. Ctrl-C deletes its data.
+- `npm run build:static` and `npm run preview:static` are allowed and are how you look at the front page. They have no server side.
+- `npm run demo` is allowed and is how you look at the console. It starts a throwaway local server and temp database on 127.0.0.1:4319, pulls only the four public structured feeds and runs no model. Ctrl-C deletes its data.
 
 ## Checks
 
@@ -68,9 +71,10 @@ Node 24 and the committed lockfile. All of these run in CI ("Source checks") and
 npm ci && npx playwright install chromium
 npm run atlas:check && node scripts/atlas-access.mjs --self-test
 npm run audit:public && npm run check && npm test && npm run build
+npx playwright install webkit && npm run build:static && npm run test:page
 ```
 
-Tests inject upstream fetches and model calls and start temporary Vite servers. The browser tests have 60 s limits and time out on a heavily loaded host; rerun them alone before calling a failure real. `npm run eval:severity` reproduces the severity evaluation offline.
+Tests inject upstream fetches and model calls and start temporary Vite servers. The browser tests have 60 s limits and time out on a heavily loaded host; rerun them alone before calling a failure real. `npm run eval:severity` and `npm run eval:revisions` reproduce the two evaluations offline.
 
 ## Layout and rules
 
@@ -83,15 +87,24 @@ Tests inject upstream fetches and model calls and start temporary Vite servers. 
 - Source research: keep candidate, access-verified, rights-approved and live-integrated states separate, and never pad country totals with duplicate feeds.
 - A `TODO.md` item is done only when its acceptance condition holds on the reviewed revision. A fixture, screenshot or green schema check is not a live integration.
 
-## Frontend
+## Front page
 
-- The design is a pale hazard chart (PR #7): severity shown by marker size and colour, magenta thermal, issuer named on every feed row, detail panel opening with the public record link, Public Sans, nothing floating over the map on desktop, bottom sheet on phones.
-- Do not use stat strips, tracked all-caps eyebrows, one accent word in a headline, identical soft-shadow cards, gradient washes, arrows appended to links or middle-dot joins.
-- New UI copy gets an Italian entry in `src/client/locale.ts`. Check UI changes at 1280x800 and 380 px in Chromium and WebKit, and retake `docs/media/*.jpg` from `npm run demo` when the UI they show changes.
+- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is React. One clock drives all of it. Nothing may show a value published after the clock without saying that it does.
+- Every sentence about trust comes from `public/data/trust.json`, which `npm run eval:revisions` writes from `eval/revisions/`. Never type a rate by hand. A bucket with under 20 cases says so instead of giving a range.
+- Files in `public/data/` are built by `scripts/data/`; licences and hashes are in `docs/data.md`. Update both together. `npm run snapshot` takes a new dated copy of the feeds.
+- The look: a dark planet where the only warm light is people (and satellite heat), pale blue for waves, one sheet of canary copy paper with indigo ink for the open event, Schibsted Grotesk throughout. Rank shows as size and brightness of type. Don't add badges, severity colours, pins, cards or a second accent.
+- Tone: people live under these lights. No alarm words, no exclamation, no sound.
+- It must open with a real event and no spinner, work without WebGL2 as text, honour reduced motion, and keep main-thread work under 8 ms a frame. Check Chromium and WebKit at 1440x900 and 390x844 and retake `docs/media/` when the picture changes.
+
+## Console
+
+- New copy in `src/client/` gets an Italian entry in `src/client/locale.ts`.
+
+Everywhere: no stat strips, tracked all-caps eyebrows, one accent word in a headline, identical soft-shadow cards, gradient washes, arrows appended to links or middle-dot joins.
 
 ## Shipping
 
-Branch from `origin/main`, open a PR and squash-merge once the checks above pass locally. "Source checks" runs alongside; fix a red `main` forward. There is no deployment to update.
+Branch from `origin/main`, open a PR and squash-merge once the checks above pass locally. "Source checks" runs alongside; fix a red `main` forward. After a merge that changes the front page, deploy it with `npm run build:static` checked first, then `vercel build --prod && vercel deploy --prebuilt --prod`.
 
 Put the proof in the PR: the commands you ran, their output, and before and after screenshots for anything visible, all from the head you tested. Never put private data in it.
 
