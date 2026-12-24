@@ -11,7 +11,9 @@ Everything the front page draws comes from these publishers. The event feeds are
 | US National Weather Service warnings in force | `api.weather.gov` | US public domain. |
 | Environment and Climate Change Canada warnings in force | `api.weather.gc.ca` | ECCC Data Services End-use Licence. |
 
-All four send `Access-Control-Allow-Origin: *`, which is why events need no server. `public/data/snapshot.json` is a dated copy of the same four feeds. The page draws it at once, says how old it is, and replaces it when the live feeds answer. Take a new one with `npm run snapshot`.
+All four send `Access-Control-Allow-Origin: *`, which is why events need no server. A scheduled job publishes a copy of the same four feeds every half hour at `https://fortunexbt.github.io/world-watch/snapshot.json`. The page draws it at once, says how old it is, and replaces it when the live feeds answer. If it doesn't start to arrive within 1.5 seconds, or is over a day old, the page uses the dated copy in `public/data/snapshot.json` when that is newer. Take a new dated copy with `npm run snapshot`. [How the job works](feeds.md).
+
+The same job publishes `quakes.json`: time, magnitude, depth, place and USGS id of the past year's earthquakes of magnitude 4.5 or more, read once a day. Those too deep and too small to reach intensity IV anywhere are left out. The page asks for it when somebody has named a place, and asks for the whole of it, so the request doesn't say which place.
 
 ## The present, as layers
 
@@ -50,6 +52,7 @@ What each layer can't show:
 | `map.bin.gz` | Natural Earth 1:50m [lakes](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_lakes.geojson) | Public domain | `d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52` |
 | `map.bin.gz` | Natural Earth 1:50m [land borders](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_boundary_lines_land.geojson) | Public domain | `2faac4f6b34386f3d21b6e018cf151f241f00e5c936d44dd17d7d9bfb147fa48` |
 | `cities.json` | Natural Earth 1:10m [populated places](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson) | Public domain | `fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f` |
+| `towns.txt.gz` | GeoNames cities15000 through `src/shared/gazetteer.json`, see [gazetteer](gazetteer.md) | CC BY 4.0, GeoNames | built from the committed extract |
 | `nws-zones.bin.gz` | NWS public forecast zones, [`z_16ap26.zip`](https://www.weather.gov/source/gis/Shapefiles/WSOM/z_16ap26.zip) | US public domain | `010dc5eab64b6e326c969e252bd016f56a037b0444df8303658707bca4cc7fd8` |
 | `embers.bin.gz` | NASA FIRMS 24-hour VIIRS files | NASA open data | in `public/data/embers.json`, one per satellite |
 | `trust.json` | USGS histories and GDACS bulletins, see [revisions](revisions.md) | US public domain and CC BY 4.0 | counted from `eval/revisions/` |
@@ -72,6 +75,18 @@ Where USGS has a ShakeMap, its contours are drawn. Where USGS PAGER has counted 
 
 `log10(1 + weighted people) + alert step`. People are weighted by intensity, wind or warning level, and the alert step runs from 0 to 3 for the issuer's own level. The weights are a judgement. The sheet prints them for every event.
 
+### Places
+
+A place is a point: a town from the list, or a position rounded to a hundredth of a degree, about a kilometre. All of it runs in the browser.
+
+- **Earthquakes** reach it when shaking there is intensity IV or more, the level many people feel indoors. Where USGS has a shaking map, the contours decide. Elsewhere it is the estimate above, rounded down, and the page says "by my estimate". The relation's own scatter is close to one step either way.
+- **Warnings** reach it when it is inside the outline the issuer drew. NWS zone outlines are stored to a hundredth of a degree, so a place within a kilometre of an edge can fall on the wrong side.
+- **Cyclones** reach it when it is inside the area GDACS draws for winds of 60 km/h or more along the whole track. The page gives the nearest pass, whether that is still a forecast, and how far nine in ten such forecasts missed.
+- **Floods, eruptions and wildfires** come from GDACS as a centre point. Within 50, 30 and 10 km the page says they are near, and that nobody gives an outline.
+- **Droughts** cover whole countries, so they are left out.
+
+"The last thing that did" looks back a year for earthquakes and a week for everything else, because warnings vanish from their feeds when they end.
+
 ### Joining
 
 Earthquake records join when a chi-squared distance over time, place and magnitude passes the 99.9% gate, and one record can join once. Aftershocks fold into the main shock inside the window of Gardner and Knopoff (1974). Warnings of the same kind join when their areas touch.
@@ -86,5 +101,6 @@ Travel times come from the ak135 model, traced in the browser.
 node scripts/data/population.mjs kontur_population_20261201_r4.gpkg.gz
 node scripts/data/map.mjs <Natural Earth folder> <unpacked zone shapefile folder>
 node scripts/data/embers.mjs
+npx tsx scripts/data/towns.ts
 npm run snapshot
 ```

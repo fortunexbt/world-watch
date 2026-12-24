@@ -21,6 +21,7 @@
     "eval:severity": "tsx scripts/severity-eval/run.ts",
     "eval:revisions": "tsx scripts/revisions-eval.ts",
     "snapshot": "tsx scripts/data/snapshot.ts",
+    "feeds": "node --import ./scripts/ts.mjs scripts/feeds.ts",
     "test:browser": "tsx tests/browser-verify.ts",
     "build:sites": "npm run build && node scripts/build-sites.mjs",
     "audit:public": "node scripts/audit-public.mjs",

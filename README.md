@@ -16,11 +16,13 @@ npm run build:static
 npm run preview:static
 ```
 
-Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. The page and the functions behind it ship no third-party code, and a test keeps it that way. Packages are used to build and test it, and by the older console. On 23 December 2026 the owner resumed public hosting of this page and one model job, the brief below. Collection, the worker and all other model calls remain paused.
+Open `http://127.0.0.1:4173`. The page opens on a copy of the feeds that is at most about half an hour old, says its age, and replaces it when the live ones answer. If that copy can't be reached it opens on the older one in this repository, and says that too. `dist-static/` is plain files and works from any folder on any host. The page and the functions behind it ship no third-party code, and a test keeps it that way. Packages are used to build and test it, and by the older console. On 23 December 2026 the owner resumed public hosting of this page and one model job, the brief below. Collection, the worker and all other model calls remain paused.
 
 ## What it does
 
 - Reads USGS, GDACS, the US National Weather Service and Environment and Climate Change Canada in the browser, every five minutes, straight from the issuer.
+- Answers for your town. Name it and the page says what is reaching it now, what last did, how strongly it was felt there, who says so and how old that is, with the record. The answer is worked out in your browser and the town never leaves it. The address carries the place, so you can share it.
+- Tells you without a visit. Every country, US state and Canadian province has a [feed](https://fortunexbt.github.io/world-watch/) for any feed reader, and so do major events. No account.
 - Joins reports of the same event. A USGS earthquake and its GDACS twin become one entry, touching US and Canadian warnings become one storm, aftershocks fold into the main shock. The sheet names each source, links its record and says where the accounts differ.
 - Ranks by consequence. It counts the people in reach on a world population grid, weights them by how hard they are hit, and adds the issuer's alert step. The sum is printed on every sheet.
 - Draws the week as one seismograph line. Drag it and the clock follows.
@@ -29,6 +31,8 @@ Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says 
 - Tells you what changed since you last looked, including corrections and events that were withdrawn. That note stays in your browser.
 
 ![The same earthquake close up, with towns, shaking contours and the ring that shows how far epicentres move](docs/media/close.jpg)
+
+![Two places: Buffalo under a snow warning, and Erciş with the last earthquake felt there](docs/media/place.jpg)
 
 ![A cyclone over French Polynesia with its forecast track, on top of the cloud a satellite saw there](docs/media/storm.jpg)
 
@@ -47,9 +51,13 @@ Every warm light is 50,000 people. Nothing else on the globe is warm except sate
 | Are GDACS and USGS earthquakes joined correctly without GDACS's own pointer? | 883 of 884 joins right, 3 of 886 missed |
 | Are the waves in the right place? | Within 0.023 s of ObsPy TauP over 168 arrivals |
 
-The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be shown as they were. PAGER is mostly green, so the figures for red alerts rest on a handful of events. This isn't a warning service.
+The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be shown as they were. PAGER is mostly green, so the figures for red alerts rest on a handful of events. Local weather warnings are read for the US and Canada only. Earthquakes under magnitude 4.5 aren't read, though a shallow one can be felt nearby. This isn't a warning service.
 
 [Data, licences and methods](docs/data.md) has every source with its licence and hash.
+
+## The feeds
+
+A scheduled job in this repository reads the agencies every half hour and publishes the feeds and the page's copy on GitHub Pages. It installs nothing, commits nothing and costs nothing. [How it runs, what counts as news and what happens when it fails](docs/feeds.md).
 
 ## The operator console
 
@@ -80,7 +88,7 @@ It looks for a loaded model in LM Studio, then Ollama, then llama.cpp, on their 
 WORLD_WATCH_MODEL=http://127.0.0.1:1234/v1#model-name npm run local
 ```
 
-There is no key and no telemetry. Only the public feeds are contacted, and an address that isn't on your computer is refused unless you add `-- --allow-remote-model`. Without a model the page still works, with a brief built from the agencies' own fields. A small model can still join true facts badly, and the check doesn't catch that.
+There is no key and no telemetry. Only the public feeds and this project's own published copy of them are contacted, and an address that isn't on your computer is refused unless you add `-- --allow-remote-model`. Without a model the page still works, with a brief built from the agencies' own fields. A small model can still join true facts badly, and the check doesn't catch that.
 
 Run on 24 December 2026 with Qwen3 4B (Q4_K_M, 2.5 GB) in llama.cpp on an Apple laptop. The brief took 27 seconds and all four sentences passed the check. On twelve questions it put the right records first, or rightly found none, ten times, in under nine seconds each. It got both questions about a continent wrong: asked about floods in Europe, it picked American ones. Name a country or a state instead.
 
@@ -109,10 +117,10 @@ The application code is [MIT](LICENSE), copyright fortunexbt. The data, map and 
 | `public/data/people.bin.gz`, `lights.bin.gz` | Kontur Population | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `public/data/embers.*` | NASA FIRMS | NASA open data, credit asked |
 | `public/data/map.bin.gz`, `cities.json`, `public/countries.geojson`, `src/shared/borders.json` | Natural Earth | Public domain |
-| `src/shared/gazetteer.json`, parts of `countries.json` | GeoNames | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `src/shared/gazetteer.json`, `public/data/towns.txt.gz`, parts of `countries.json` | GeoNames | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Text in `eval/severity/dataset.json` | Wikipedia, each excerpt linked to its revision | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changes must be shared under the same licence |
 | `public/fonts/` | Schibsted Grotesk | [SIL Open Font License 1.1](public/fonts/OFL.txt) |
 
-`public/data/snapshot.json`, the files in `tests/fixtures/` and `public/data/trust.json` mix the four live feeds, so each part keeps its issuer's terms. `research/world-atlas/` lists addresses of publishers, mostly Wikidata records (CC0) read through [Media Directory](https://media.datainfo.ai/en/about/), whose own field `catalog_website_status` has no stated licence. The list grants no right to what the publishers put out. Downloads, dates and hashes are in [docs/data.md](docs/data.md).
+`public/data/snapshot.json`, the published copy and feeds, the files in `tests/fixtures/` and `public/data/trust.json` mix the four live feeds, so each part keeps its issuer's terms. `research/world-atlas/` lists addresses of publishers, mostly Wikidata records (CC0) read through [Media Directory](https://media.datainfo.ai/en/about/), whose own field `catalog_website_status` has no stated licence. The list grants no right to what the publishers put out. Downloads, dates and hashes are in [docs/data.md](docs/data.md).
 
 If World Watch is useful to you, you can [support this project](https://fortunexbt.com/support).
