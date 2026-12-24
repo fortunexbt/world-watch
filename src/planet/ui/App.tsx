@@ -186,7 +186,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
       <nav className="wire" aria-label="Events by consequence">
         <p className="status">{live ? status : "These are the events that had been reported by then, ranked with today's figures."}{down.length > 0 && read.live && live && ` ${down.map((s) => ISSUER[s.source].short).join(" and ")} did not answer; its last reports stay up.`}</p>
         {brief && brief.lines.length > 0 && !narrow && (live || playing) && <Brief brief={brief} now={now} />}
-        {brief?.local && live && <Ask model={brief.local.model} open={incident?.id ?? null} ids={known.slice(0, 12).map((i) => i.id)} seen={seen?.time ?? null} now={now} />}
+        {brief?.local && live && <Ask model={brief.local.model} open={incident?.id ?? null} ids={known.slice(0, 12).map((i) => i.id)} seen={seen?.time ?? null} />}
         {seen && news.length > 0 && live && (
           <section className="news">
             <h2>Since you last looked, {since(now - seen.time)} ago</h2>

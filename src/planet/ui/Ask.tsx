@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { type Line, isBrief } from "../engine/brief";
-import { since } from "../engine/wire";
 import { Dropped, Lines } from "./Brief";
 
 interface Answer { by: string | null; lines: Line[]; dropped: { text: string; why: string }[]; note?: string }
-interface Props { model: string | null; open: string | null; ids: string[]; seen: number | null; now: number }
+interface Props { model: string | null; open: string | null; ids: string[]; seen: number | null }
 
 /** Only the edition a reader runs answers these. The answers come from the events on the page and pass the same check as the brief. */
-export function Ask({ model, open, ids, seen, now }: Props) {
+export function Ask({ model, open, ids, seen }: Props) {
   const [busy, setBusy] = useState(false), [question, setQuestion] = useState(""), [answer, setAnswer] = useState<Answer | null>(null);
   const ask = async (body: object) => {
     setBusy(true); setAnswer(null);
@@ -23,7 +22,7 @@ export function Ask({ model, open, ids, seen, now }: Props) {
       <h2>Ask about these events</h2>
       <p>
         <button disabled={busy || !open} onClick={() => ask({ kind: "event", ids: [open] })}>Sum up the open event</button>
-        {seen && <button disabled={busy} onClick={() => ask({ kind: "since", since: seen })}>What is new since {since(now - seen)} ago</button>}
+        {seen && <button disabled={busy} onClick={() => ask({ kind: "since", since: seen })}>What is new since my last visit</button>}
       </p>
       <form onSubmit={(e) => { e.preventDefault(); if (question.trim()) void ask({ kind: "question", question, ids: [...new Set([open, ...ids])].filter(Boolean) }); }}>
         <input aria-label="Your question" placeholder="Which warnings reach the most people?" value={question} maxLength={300} onChange={(e) => setQuestion(e.target.value)} />
