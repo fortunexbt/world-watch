@@ -24,6 +24,13 @@ const rows = (read("src/shared/gazetteer.json") as string[]).map((line) => {
   return { name, code, at, country, others: others.split(","), size: city ? city[4] * 1000 : Math.min(3e5, people.rings(at, [6])[0]) / 2 };
 }).sort((a, b) => b.size - a.size);
 
+/** A smaller town of the same name in the same country or state is told apart by the largest town within 60 km, or the nearest. */
+const largest = new Map<string, number>(), twin = (r: (typeof rows)[number], i: number) => {
+  const key = `${fold(r.name)}|${r.code}`;
+  if (!largest.has(key)) { largest.set(key, i); return ""; }
+  const others = rows.filter((o) => fold(o.name) !== fold(r.name) && Math.abs(o.at[1] - r.at[1]) < 5);
+  return `|${(others.find((o) => km(o.at, r.at) < 60) ?? others.reduce((a, b) => (km(b.at, r.at) < km(a.at, r.at) ? b : a))).name}`;
+};
 const text = rows.map((r, i) => {
   const folded = fold(r.name), keys = new Set([folded]), script = own(r.country);
   for (const o of i < WELL_KNOWN ? r.others : r.others.filter((x) => script?.test(x)).slice(0, 2)) {
@@ -32,7 +39,7 @@ const text = rows.map((r, i) => {
     const k = fold(o);
     if (k && ![...keys].some((x) => k.startsWith(`${x} `))) keys.add(k);
   }
-  return `${r.name}|${r.code}|${r.at.join("|")}${folded === r.name.toLowerCase() ? "" : `\t${folded}`}${[...keys].slice(1).map((k) => `\v${k}`).join("")}\n`;
+  return `${r.name}|${r.code}|${r.at.join("|")}${twin(r, i)}${folded === r.name.toLowerCase() ? "" : `\t${folded}`}${[...keys].slice(1).map((k) => `\v${k}`).join("")}\n`;
 }).join("");
 const packed = gzipSync(text, { level: 9 });
 writeFileSync("public/data/towns.txt.gz", packed);

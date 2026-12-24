@@ -75,6 +75,7 @@ const towns = new Towns(gunzipSync(readFileSync("public/data/towns.txt.gz")).toS
 test("a town is found as people type it", () => {
   const said = Object.fromEntries(["izmir", "Sao Paulo", "münchen", "東京", "Москва", "rome, ga", "paris, texas", "paris", "st johns", "washington", "singapore", "köln", "new york"].map((q) => [q, first(q)]));
   assert.deepEqual(said, { izmir: "İzmir, Türkiye", "Sao Paulo": "São Paulo, Brazil", münchen: "Munich, Germany", 東京: "Tokyo, Japan", Москва: "Moscow, Russia", "rome, ga": "Rome, Georgia", "paris, texas": "Paris, Texas", paris: "Paris, France", "st johns": "St. John's, Newfoundland and Labrador", washington: "Washington, D.C.", singapore: "Singapore", köln: "Köln, Germany", "new york": "New York City, New York" });
+  assert.deepEqual(towns.find("san jose, philippines", 3).map((t) => t.near), [undefined, "Mansalay", "Surigao"], "smaller towns of one name are told apart");
   assert.deepEqual([towns.find(""), towns.find("a"), towns.find("zzqqx"), towns.find("|"), towns.find("\n")], [[], [], [], [], []]);
 });
 test("a point is named after the large town around it, in its own country", () => {

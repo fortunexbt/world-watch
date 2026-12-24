@@ -22,7 +22,7 @@ const covered = (code: string) => /^(US|CA)-|^(PR|GU|VI|AS|MP)$/.test(code);
 const small = (s: string) => (s.startsWith("Cyclone") ? s : s[0].toLowerCase() + s.slice(1));
 
 export function Places({ places, visiting, answers, towns, lost, live, stale, has, onAdd, onRemove, onLook, repaint }: Props) {
-  const found = towns?.find(asked) ?? [], names = found.map(label), shown = visiting ? [visiting, ...places] : places;
+  const found = towns?.find(asked) ?? [], shown = visiting ? [visiting, ...places] : places;
   const add = (p: Place) => { asked = note = ""; onAdd(p); };
   const locate = () => {
     locating = true; note = ""; repaint();
@@ -61,7 +61,7 @@ export function Places({ places, visiting, answers, towns, lost, live, stale, ha
         <input type="search" aria-label="Your town" placeholder={shown.length ? "Another town" : "Your town"} autocomplete="off" autocapitalize="words" spellcheck={false} enterkeyhint="go" maxLength={80} value={asked} onInput={(e) => { asked = e.currentTarget.value; repaint(); }} />
         {"geolocation" in navigator && <button type="button" disabled={locating || !towns} onClick={locate}>{locating ? "Asking" : "Use my position"}</button>}
       </form>
-      <ul className="found">{found.map((t, k) => <li key={t.at.join()}><button onClick={() => add(t)}>{names[k]}{names.indexOf(names[k]) < k && ` (near ${towns!.near(t.at, t)!.town.name})`}</button></li>)}</ul>
+      <ul className="found">{found.map((t) => <li key={t.at.join()}><button onClick={() => add(t)}>{label(t)}{t.near && ` (near ${t.near})`}</button></li>)}</ul>
       <p className="quiet" role="status">{lost ? "The list of towns did not load." : note || (asked.trim().length > 1 && towns && !found.length ? "No town of 15,000 people or more by that name. Try the nearest larger one." : !shown.length && !found.length ? "Is anything reaching you, and what was the last thing that did? The place stays in this browser." : "")}</p>
       {!live && shown.length > 0 && <p className="quiet">The answers are about now, so they wait until the clock is back at now.</p>}
       {stale && live && shown.length > 0 && <p className="quiet">{stale}</p>}
