@@ -93,6 +93,15 @@ test("one dead feed leaves the others standing", async () => {
   assert.equal(feeds[1].reports, null);
   assert.equal(feeds[1].state.error, "answered 503");
 });
+test("a full page of GDACS events followed by an empty 204 is a complete answer", async (t) => {
+  const event = load("gdacs-events").features[0], full = { type: "FeatureCollection", features: Array.from({ length: 100 }, (_, i) => ({ ...event, properties: { ...event.properties, eventid: i + 1 } })) };
+  const answer = (first: Response) => async (url: any) => !String(url).includes("SEARCH") ? Response.json({ type: "FeatureCollection", features: [] }) : String(url).endsWith("pagenumber=1") ? first.clone() : new Response(null, { status: 204 });
+  const read = async () => (await readFeeds(Date.parse(event.properties.fromdate + "Z"))).find((f) => f.state.source === "gdacs")!;
+  const fetch = t.mock.method(globalThis, "fetch", answer(Response.json(full)));
+  assert.deepEqual([(await read()).state.ok, (await read()).reports?.length], [true, 100]);
+  fetch.mock.mockImplementation(answer(new Response(null, { status: 204 })));
+  assert.equal((await read()).state.ok, false, "nothing at all is not an answer");
+});
 
 const quake = (over: Partial<Report>): Report => ({ key: "usgs:a", source: "usgs", id: "a", hazard: "earthquake", title: "M", url: "https://x", start: 1e12, end: 1e12, updated: 1e12, current: false, at: [30, 40], place: "10 km SSW of Town, Land", level: "PAGER green", step: 0, magnitude: 6, depth: 10, ...over });
 test("agencies are joined on time, place and size, each record once", () => {
