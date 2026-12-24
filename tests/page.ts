@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { type Page, chromium, webkit } from "@playwright/test";
 import { preview } from "vite";
+import { parseAircraft, parseAsh, parseLaunches, parseSatellites } from "../src/planet/engine/live.js";
 
 const out = "work/page";
 mkdirSync(out, { recursive: true });
@@ -20,8 +21,10 @@ const FEEDS: [string, RegExp, string][] = [["USGS", /earthquake\.usgs\.gov\/eart
 async function feeds(page: Page, down: string[]) {
   await page.unrouteAll();
   await page.route(/^https:/, (r) => r.abort());
+  await page.route(/\/api\/live\//, (r) => { const layer = r.request().url().split("/").at(-1)!, data = PRESENT[layer]; return data ? r.fulfill({ json: { layer, at: Date.now(), count: data.length, data } }) : r.fulfill({ status: 503, body: "" }); });
   for (const [name, url, file] of FEEDS) await page.route(url, (r) => (down.includes(name) ? r.abort() : r.fulfill({ body: fixture(file), contentType: "application/json", headers: { "access-control-allow-origin": "*" } })));
 }
+const held = JSON.parse(readFileSync("tests/fixtures/live.json", "utf8")), PRESENT: Record<string, unknown[]> = { satellites: parseSatellites(held.satellites), aircraft: parseAircraft(held.aircraft), ash: parseAsh(held.ash, held.taken), launches: parseLaunches(held.launches, held.taken) };
 const status = (page: Page, says: RegExp) => page.locator(".status").filter({ hasText: says }).waitFor({ timeout: 60000 });
 
 const wanted = process.argv.slice(2);
@@ -61,6 +64,21 @@ try {
       assert.equal(await page.locator(".brief a").first().getAttribute("href"), "https://earthquake.usgs.gov/x");
       await page.keyboard.press("Escape");
       assert.equal(await page.locator(".brief").count(), 0, "Escape closes it");
+
+      const layers = page.locator(".layers"), layer = (name: string) => layers.locator("button", { hasText: name });
+      await page.getByRole("button", { name: "Layers" }).click();
+      await layer("Satellites").filter({ hasText: "3 of the brightest" }).waitFor();
+      await layer("Ships").filter({ hasText: "The source did not answer." }).waitFor();
+      await layer("Clouds").filter({ hasText: "The source did not answer." }).waitFor();
+      assert.equal(await layers.locator("[aria-pressed=true]").count(), 9, "every layer starts on");
+      await layer("Satellites").click();
+      assert.equal(await layer("Satellites").getAttribute("aria-pressed"), "false");
+      await shot("layers");
+      await page.locator(".drum").focus();
+      await page.keyboard.press("ArrowUp");
+      await page.getByText("These show the present, so they wait until the clock is back at now.").waitFor();
+      await page.getByRole("button", { name: "Back to now" }).click();
+      await page.keyboard.press("Escape");
 
       // A first visit, untouched and with motion on: the page opens by replaying an earthquake, and nothing in the list may move while it does.
       const fresh = await (await browser.newContext(options)).newPage();

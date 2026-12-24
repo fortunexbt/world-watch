@@ -36,7 +36,7 @@ ul, ol { list-style: none; padding: 0; }
 .views { position: absolute; top: 14px; right: 16px; display: flex; }
 .desk[data-full] .views { right: calc(var(--right) - 10px); }
 .views button { min-height: 44px; padding: 0 10px; color: var(--dim); font-weight: 600; }
-.views button[aria-pressed="true"] { color: var(--canary); }
+.views button[aria-pressed="true"], .views button[aria-expanded="true"] { color: var(--canary); }
 .views button:hover { color: #fff; }
 .views .zoom { width: 40px; text-align: center; font-size: 21px; font-weight: 500; }
 
@@ -92,6 +92,11 @@ ul, ol { list-style: none; padding: 0; }
 .wire .news li span { display: block; padding: 5px 0; color: var(--dim); }
 .wire .news p { color: var(--dim); font-size: 13.5px; }
 .wire footer button { color: var(--canary); font-weight: 600; }
+.wire .layers button { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; }
+.layers strong { font-weight: 650; color: #fff; }
+.layers i { font-style: normal; font-weight: 600; color: var(--canary); }
+.layers span { grid-column: 1; font-size: 13px; line-height: 1.35; color: var(--dim); }
+.wire .layers button[aria-pressed="false"] strong, .wire .layers button[aria-pressed="false"] i { color: var(--dim); }
 .wire footer { font-size: 14px; color: var(--dim); }
 .wire footer p + p { margin-top: 10px; }
 .wire footer button { min-height: 0; }

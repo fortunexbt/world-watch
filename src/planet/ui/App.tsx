@@ -5,23 +5,26 @@ import type { Brief as Words } from "../engine/brief";
 import type { History } from "../engine/history";
 import { asKnown } from "../engine/history";
 import { type Change, type Seen, changes, remember } from "../engine/since";
+import { type Layer } from "../engine/live";
+import type { LiveUpdate } from "../engine/live-worker";
 import type { Trust } from "../engine/trust";
 import { ISSUER } from "../engine/types";
 import type { Update } from "../engine/worker";
 import { type Incident, type Snapshot, assess } from "../engine/world";
 import { headline, issuers, reachLine, short, since, spell } from "../engine/wire";
-import { INK, Stage } from "../stage";
+import { INK, type Readings, Stage } from "../stage";
 import { Ask } from "./Ask";
 import { Brief, readBrief } from "./Brief";
 import { Drum } from "./Drum";
+import { LAYERS, LayerList } from "./Layers";
 import { FIRST, Slip, stamp, toMinutes, toX } from "./parts";
 
 const SEEN = "world-watch-seen";
 /** Where style.css stacks the page in one column. */
 const NARROW = matchMedia("(max-width: 900px)");
 /** The page opens on the planet and a few words. Everything longer waits behind one of these. */
-type Panel = "events" | "brief" | "about";
-const TITLE: Record<Panel, string> = { events: "By consequence", brief: "The brief", about: "About" };
+type Panel = "events" | "brief" | "layers" | "about";
+const TITLE: Record<Panel, string> = { events: "By consequence", brief: "The brief", layers: "Layers", about: "About" };
 const readSeen = (): Seen | null => { try { const s = JSON.parse(localStorage.getItem(SEEN) ?? "null"); return s && typeof s.time === "number" && s.items ? s : null; } catch { return null; } };
 const link = () => { const m = /^#([a-z]+:[^@]+)(?:@(.+))?$/.exec(decodeURIComponent(location.hash)); return m ? { id: m[1], at: m[2] ? Date.parse(m[2]) : NaN } : null; };
 
@@ -39,6 +42,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   const [flat, setFlat] = useState(false), [heat, setHeat] = useState(true), [close, setClose] = useState(false), [playing, setPlaying] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null), [full, setFull] = useState(false), left = useRef<Panel | null>(null), wire = useRef<HTMLElement>(null);
   const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ to: number; files: { satellite: string; detections: number }[] } | null>(null);
+  const [readings, setReadings] = useState<Readings>({}), [shownLayers, setShownLayers] = useState(() => new Set<Layer>(LAYERS));
   const [brief, setBrief] = useState<Words | null>(null);
   const [seen] = useState(readSeen), [news, setNews] = useState<Change[]>([]);
   const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), frame = useRef(0), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
@@ -108,6 +112,15 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
     const tick = setInterval(() => setNow(Date.now()), 20000);
     return () => { w.terminate(); clearInterval(tick); };
   }, [snapshot]);
+
+  useEffect(() => {
+    const w = new Worker(new URL("../engine/live-worker.ts", import.meta.url), { type: "module" }), rest = () => w.postMessage({ asleep: document.hidden });
+    w.onmessage = ({ data: { layer, reading } }: MessageEvent<LiveUpdate>) => setReadings((all) => ({ ...all, [layer]: reading ?? all[layer] ?? null }));
+    w.postMessage({ base: new URL(import.meta.env.BASE_URL, document.baseURI).href });
+    document.addEventListener("visibilitychange", rest);
+    return () => { w.terminate(); document.removeEventListener("visibilitychange", rest); };
+  }, []);
+  useEffect(() => { stage.current?.setLive(readings, shownLayers, live); }, [readings, shownLayers, live]);
 
   useEffect(() => {
     if (!read.live) return;
@@ -197,6 +210,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
       <div className="views" role="group" aria-label="View">
         <button aria-pressed={!flat} onClick={() => { setFlat(false); stage.current?.setFlat(false); }}>Globe</button>
         <button aria-pressed={flat} onClick={() => { setFlat(true); stage.current?.setFlat(true); }}>Flat map</button>
+        <button aria-expanded={panel === "layers"} onClick={() => show(panel === "layers" ? null : "layers")}>Layers</button>
         <button className="zoom" aria-label="Zoom in" onClick={() => stage.current?.zoom(1.6)}>+</button>
         <button className="zoom" aria-label="Zoom out" onClick={() => stage.current?.zoom(1 / 1.6)}>−</button>
       </div>
@@ -246,13 +260,14 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
             )}
               </>
             )}
+            {panel === "layers" && <LayerList readings={readings} shown={shownLayers} live={live} heat={heat} embers={embers} onHeat={(on) => { setHeat(on); stage.current?.setHeat(on); }} onShown={setShownLayers} />}
             {panel === "about" && (
               <footer>
                 <p>What is happening to the planet, and how far to trust each number at its age.</p>
                 <p>{reports} reports from four agencies, joined into {incidents.length} events.{down.length > 0 && read.tried && ` ${missing} did not answer; the last reports stay up.`}</p>
-              <p>Each light on the globe is 50,000 people. {embers && <>Embers are heat seen by {embers.files.filter((f) => f.detections).map((f) => f.satellite).join(" and ")} in the 24 hours before {new Date(embers.to).toUTCString().slice(5, 16)}. Not every one is a fire. <button onClick={() => { setHeat(!heat); stage.current?.setHeat(!heat); }}>{heat ? "Hide embers" : "Show embers"}</button></>}</p>
+              <p>Each light on the globe is 50,000 people.</p>
               <p>Trust figures count {trust.events.toLocaleString("en")} earthquakes from {trust.span[0].slice(0, 7)} to {trust.span[1].slice(0, 7)}. Not a warning service. Follow your local authorities.</p>
-              <p>Data: USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth (public domain). GDACS, European Commission (CC BY 4.0). Data Source: Environment and Climate Change Canada (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Kontur Population (CC BY 4.0). <a href="https://github.com/fortunexbt/world-watch">MIT source and methods</a></p>
+              <p>Data: USGS, NOAA National Weather Service, NASA FIRMS and Natural Earth (public domain). GDACS, European Commission (CC BY 4.0). Data Source: Environment and Climate Change Canada (<a href="https://eccc-msc.github.io/open-data/licence/readme_en/">licence</a>). Kontur Population (CC BY 4.0). Clouds and lightning: EUMETSAT (CC BY 4.0) and NOAA nowCOAST. Aurora: NOAA SWPC. Ash: NOAA Aviation Weather Center. Satellites: CelesTrak. Aircraft: <a href="https://www.adsb.lol/">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>). Ships: Kystverket (NLOD) and Fintraffic, digitraffic.fi (CC BY 4.0). Launches: The Space Devs. <a href="https://github.com/fortunexbt/world-watch">MIT source and methods</a></p>
               <p><a href="https://fortunexbt.com/support">Support this project</a></p>
               </footer>
             )}

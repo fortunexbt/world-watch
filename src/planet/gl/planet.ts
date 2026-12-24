@@ -7,6 +7,8 @@ type Source = { vertex: string; fragment: string };
 interface Program { id: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
 type Colour = [number, number, number, number];
 export interface Outline { points: LonLat[]; ink: Colour; dash?: boolean; width?: number }
+/** A satellite, aircraft or ship. Kind 0, 1 or 2; heading in degrees, or null when it has none. */
+export interface Mover { at: LonLat; km: number; heading: number | null; kind: 0 | 1 | 2 }
 export interface Lamp { at: LonLat; km: number; px: number; ink: Colour }
 export interface Storm { track: TrackPoint[]; at: LonLat; km: number; windKmh: number; strength: number }
 export interface Quake { at: LonLat; /** Radii in km for intensity V, VI, VII, VIII, IX. */ shaken: number[]; power: number }
@@ -31,6 +33,8 @@ export class Planet {
   quake: Quake | null = null;
   heat = 1;
   warnFocus = 0;
+  /** How much of each layer of the present is showing, 0 to 1. Stage fades them. */
+  sky = { clouds: 0, aurora: 0, lightning: 0, movers: 0 };
   private programs: Record<string, Program> = {};
   private vaos: Record<string, { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number }> = {};
   private textures: Record<string, WebGLTexture> = {};
@@ -70,6 +74,8 @@ export class Planet {
     this.compile("lights", S.lights);
     this.compile("embers", S.embers);
     this.compile("lamps", S.lamps);
+    this.compile("sparks", S.sparks);
+    this.compile("movers", S.movers);
     this.compile("swirl", S.swirl);
     this.compile("curtain", S.curtain);
     const nx = 180, ny = 90, grid = new Float32Array((nx + 1) * (ny + 1) * 2), index = new Uint16Array(nx * ny * 6);
@@ -85,7 +91,7 @@ export class Planet {
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     for (let i = 0; i < MOTES; i++) motes.set([random() * Math.PI * 2, random() ** 0.75, random() ** 1.6, 0.25 + 0.75 * random()], i * 4);
     this.vertices("swirl", "swirl", [["aMote", 4, motes]], MOTES);
-    for (const name of ["land", "warned"]) this.texture(name, null, 1, 1);
+    for (const name of ["land", "warned", "clouds", "aurora"]) this.texture(name, null, 1, 1);
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -121,6 +127,29 @@ export class Planet {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  }
+
+  /** One byte a point: the whole world, north at the top, from 180 west. */
+  setSheet(name: "clouds" | "aurora", { width, height, values }: { width: number; height: number; values: Uint8Array }) {
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.textures[name]);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, values);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  }
+  setStrikes(all: { at: LonLat; power: number }[]) {
+    this.vertices("sparks", "sparks", [["aAt", 2, new Float32Array(all.flatMap((s) => [s.at[0] * RAD, s.at[1] * RAD]))], ["aPower", 1, new Float32Array(all.map((s) => s.power))]], all.length);
+  }
+  /** `trails` are the satellites' last minutes, oldest point first. */
+  setMovers(all: Mover[], trails?: { at: LonLat; km: number }[][]) {
+    this.vertices("movers", "movers", [["aAt", 2, new Float32Array(all.flatMap((m) => [m.at[0] * RAD, m.at[1] * RAD]))], ["aMove", 3, new Float32Array(all.flatMap((m) => [m.km / 6371, (m.heading ?? 0) * RAD, m.heading === null ? 0 : 1]))], ["aKind", 1, new Float32Array(all.map((m) => m.kind))]], all.length);
+    if (!trails) return;
+    const from: number[] = [], to: number[] = [], ink: number[] = [], height: number[] = [];
+    for (const t of trails) for (let i = 1; i < t.length; i++) {
+      const a = t[i - 1], b = t[i];
+      from.push(a.at[0] * RAD, a.at[1] * RAD); to.push(b.at[0] * RAD, b.at[1] * RAD); height.push(a.km / 6371, b.km / 6371); ink.push(0.62, 0.74, 1, (0.42 * i) / t.length);
+    }
+    this.vertices("trails", "line", [["aFrom", 2, new Float32Array(from), 1], ["aTo", 2, new Float32Array(to), 1], ["aInk", 4, new Float32Array(ink), 1], ["aHeight", 2, new Float32Array(height), 1], ["aCorner", 1, new Float32Array([0, 1, 2, 3])]], from.length / 2);
   }
 
   private segments(name: string, lines: { points: LonLat[]; ink?: Colour; dash?: boolean }[], inked = false) {
@@ -265,7 +294,11 @@ export class Planet {
     this.shaking(p, sun);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.textures.land);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.textures.warned);
-    gl.uniform1i(p.at("uLand"), 0); gl.uniform1i(p.at("uWarned"), 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.textures.clouds);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.textures.aurora);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(p.at("uLand"), 0); gl.uniform1i(p.at("uWarned"), 1); gl.uniform1i(p.at("uClouds"), 2); gl.uniform1i(p.at("uAurora"), 3);
+    gl.uniform2f(p.at("uSky"), this.sky.clouds, this.sky.aurora);
     gl.uniform1f(p.at("uTime"), time); gl.uniform1f(p.at("uWarnFocus"), this.warnFocus);
     gl.bindVertexArray(this.vaos.surface.vao);
     gl.drawElements(gl.TRIANGLES, this.vaos.surface.count, gl.UNSIGNED_SHORT, 0);
@@ -306,6 +339,12 @@ export class Planet {
       gl.bindVertexArray(this.vaos.embers.vao);
       gl.drawArrays(gl.POINTS, 0, this.vaos.embers.count);
     }
+    if (this.vaos.sparks?.count && this.sky.lightning > 0.01) {
+      p = this.use("sparks");
+      gl.uniform1f(p.at("uTime"), time); gl.uniform1f(p.at("uAlpha"), this.sky.lightning);
+      gl.bindVertexArray(this.vaos.sparks.vao);
+      gl.drawArrays(gl.POINTS, 0, this.vaos.sparks.count);
+    }
     for (const { storm, offset, curtain } of this.storms) {
       p = this.use("curtain");
       gl.uniform1f(p.at("uHeight"), 0.12); gl.uniform1f(p.at("uAlpha"), storm.strength);
@@ -341,6 +380,18 @@ export class Planet {
         gl.uniform1f(p.at("uWidth"), part.width);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, part.count);
       }
+    }
+    if (this.vaos.trails?.count && this.sky.movers > 0.01) {
+      p = this.use("line");
+      gl.bindVertexArray(this.vaos.trails.vao);
+      gl.uniform1f(p.at("uAlpha"), this.sky.movers); gl.uniform1f(p.at("uWidth"), 1);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.vaos.trails.count);
+    }
+    if (this.vaos.movers?.count && this.sky.movers > 0.01) {
+      p = this.use("movers");
+      gl.uniform1f(p.at("uAlpha"), this.sky.movers);
+      gl.bindVertexArray(this.vaos.movers.vao);
+      gl.drawArrays(gl.POINTS, 0, this.vaos.movers.count);
     }
     gl.bindVertexArray(null);
   }
