@@ -19,13 +19,14 @@ setDefaultAutoSelectFamilyAttemptTimeout(5000);
 interface State { began: number; feeds: Record<string, Kept[]> }
 const root = path.resolve(import.meta.dirname, ".."), out = path.resolve(process.argv[2] ?? "work/feeds"), from = process.env.WORLD_WATCH_PUBLISHED ?? PUBLISHED;
 const file = (name: string) => readFileSync(path.join(root, "public/data", name)), unpack = (name: string) => new Uint8Array(gunzipSync(file(name)));
-const now = Date.now(), get = politely(), log = (line: string) => console.log(line);
+let requests = 0;
+const now = Date.now(), ask = politely(), get: typeof ask = (url) => { requests++; return ask(url); }, log = (line: string) => console.log(line);
 
 /** What the last run published, or null if there never was one. Any other failure stops this run: starting over would tell every subscriber everything again. */
 async function last<T>(name: string): Promise<T | null> {
   if (!/^https?:/.test(from)) try { return JSON.parse(readFileSync(path.join(from, name), "utf8")); } catch { return null; }
-  const ask = () => fetch(`${from}${name}?at=${now}`, { signal: AbortSignal.timeout(60000) });
-  const r = await ask().then((r) => (r.status >= 500 ? ask() : r), ask);
+  const read = () => fetch(`${from}${name}?at=${now}`, { signal: AbortSignal.timeout(60000) });
+  const r = await read().then((r) => (r.status >= 500 ? read() : r), read);
   if (r.status === 404) return null;
   if (!r.ok) throw Error(`the published ${name} answered ${r.status}`);
   return r.json();
@@ -66,4 +67,4 @@ write("index.html", `<!doctype html><html lang="en"><meta charset="utf-8"><meta 
 <h2>Everywhere</h2><ul><li><a href="major.xml">Major events</a></li></ul><p>${feedSays(MAJOR)}</p>
 <h2>Countries</h2>${list(countries)}<h2>US states</h2>${list(codes.filter((c) => c.startsWith("US-")))}<h2>Canadian provinces and territories</h2>${list(codes.filter((c) => c.startsWith("CA-")))}</html>
 `);
-log(`${mine.size} feeds, ${Object.values(next.feeds).filter((f) => f.length).length} with something in them, ${Object.values(next.feeds).flat().length} entries, ${quakes.quakes.length} earthquakes in the year`);
+log(`${mine.size} feeds, ${Object.values(next.feeds).filter((f) => f.length).length} with something in them, ${Object.values(next.feeds).flat().length} entries, ${quakes.quakes.length} earthquakes in the year, ${requests} requests to the agencies in ${Math.round((Date.now() - now) / 1000)} s`);

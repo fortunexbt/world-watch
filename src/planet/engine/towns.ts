@@ -51,4 +51,10 @@ export class Towns {
     for (const t of this.all()) { if (Math.abs(t.at[1] - at[1]) * 111 > least || t.at.join() === not?.at.join()) continue; const d = km(at, t.at); if (d < least) { least = d; best = t; } }
     return best && { town: best, km: least };
   }
+  /** The largest town within 20 km that shares the nearest one's country, which is the name people there would give. */
+  around(at: LonLat): Town | null {
+    const near = this.near(at);
+    if (near) for (const t of this.all()) if (t.code === near.town.code && km(at, t.at) < 20) return t;
+    return near && near.km < 60 ? near.town : null;
+  }
 }

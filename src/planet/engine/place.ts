@@ -5,8 +5,8 @@ import { ISSUER, type Report, type ShakeShape, type Source } from "./types.js";
 import { since } from "./wire.js";
 import type { Incident } from "./world.js";
 
-/** Something that reached a point, or will. `at` is when it was felt, or when the issuer says it begins or passes. */
-export interface Hit { event: string; at: number; now: boolean; brief: string; says: string; by: Source; url: string }
+/** Something that reached a point, or will. `at` is when it was felt, or when the issuer says it begins or passes. `what` and `says` read as one sentence. */
+export interface Hit { event: string; at: number; now: boolean; brief: string; what: string; says: string; by: Source; url: string }
 export interface Answer {
   /** In force here now, forecast to come, or shaken within the last day. */
   now: Hit[];
@@ -58,14 +58,15 @@ function quakeHit(event: string, r: Pick<Report, "start" | "url" | "source"> & {
   const { mmi, mapped } = shaken(r, p, shake);
   if (mmi < FELT) return null;
   const ago = since(now - r.start);
-  return { event, at: r.start, now: now - r.start < DAY, brief: `shaken ${ago} ago`, says: `Magnitude ${r.magnitude.toFixed(1)}, ${away(p, r.at)}, ${ago} ago. ${felt(mmi, mapped)}`, by: r.source, url: r.url };
+  return { event, at: r.start, now: now - r.start < DAY, brief: `shaken ${ago} ago`, what: `Magnitude ${r.magnitude.toFixed(1)}`, says: `, ${away(p, r.at)}, ${ago} ago. ${felt(mmi, mapped)}`, by: r.source, url: r.url };
 }
 
 function warningHit(event: string, r: Report, now: number): Hit | null {
   if (r.end !== null && r.end <= now) return null;
   const from = r.start > now ? ` from ${stamp(r.start)}, in ${since(r.start - now)}` : "", to = r.end ? `${from && ","} until ${stamp(r.end)}${from ? "" : `, for another ${since(r.end - now)}`}` : "";
   const rated = r.level ? `Rated ${r.level.toLowerCase()} by ${ISSUER[r.source].short}, issued` : "Issued";
-  return { event, at: r.start, now: true, brief: r.title.toLowerCase(), says: `${r.title}${from}${to}. ${rated} ${since(now - r.updated)} ago.`, by: r.source, url: r.url };
+  const what = r.title[0] + r.title.slice(1).toLowerCase();
+  return { event, at: r.start, now: true, brief: what.toLowerCase(), what, says: `${from}${to}. ${rated} ${since(now - r.updated)} ago.`, by: r.source, url: r.url };
 }
 
 function cycloneHit(i: Incident, p: LonLat, now: number, trust: Trust | null): Hit | null {
@@ -77,7 +78,7 @@ function cycloneHit(i: Incident, p: LonLat, now: number, trust: Trust | null): H
   const passes = ahead ? `forecast to pass nearest on ${stamp(closest.time)}, in ${since(closest.time - now)}, about ${far(km(closest.at, p))} away` : `passed nearest ${since(now - closest.time)} ago, about ${far(km(closest.at, p))} away`;
   return {
     event: i.id, at: closest.time, now: ahead || now - closest.time < DAY, brief: ahead ? `${name} forecast near` : `${name} passed ${since(now - closest.time)} ago`,
-    says: `${name}, ${away(p, fix.at)} at its last fix, ${passes}.${ahead && past ? ` Nine in ten forecasts that far ahead were within ${past.p90} km.` : ""} Inside the area GDACS draws for winds of ${ring.kmh} km/h or more along the whole track.`,
+    what: name, says: `, ${away(p, fix.at)} at its last fix, ${passes}.${ahead && past ? ` Nine in ten forecasts that far ahead were within ${past.p90} km.` : ""} Inside the area GDACS draws for winds of ${ring.kmh} km/h or more along the whole track.`,
     by: r.source, url: r.url,
   };
 }
@@ -86,7 +87,7 @@ function pointHit(i: Incident, r: Report, p: LonLat, now: number): Hit | null {
   const limit = NEAR[r.hazard], d = r.at ? km(r.at, p) : Infinity;
   if (!limit || d > limit || r.source !== "gdacs") return null;
   const over = !r.current && r.end !== null && r.end <= now, noun = NOUN[r.hazard]!;
-  return { event: i.id, at: over ? r.end! : r.start, now: !over, brief: over ? `${noun.toLowerCase()} until ${since(now - r.end!)} ago` : `${noun.toLowerCase()} nearby`, says: `${noun} centred ${away(p, r.at!)}, ${over ? `listed until ${since(now - r.end!)} ago` : `listed for ${since(now - r.start)}`}. GDACS gives a point and no outline, so how much of it is here is unknown.`, by: r.source, url: r.url };
+  return { event: i.id, at: over ? r.end! : r.start, now: !over, brief: over ? `${noun.toLowerCase()} until ${since(now - r.end!)} ago` : `${noun.toLowerCase()} nearby`, what: noun, says: ` centred ${away(p, r.at!)}, ${over ? `listed until ${since(now - r.end!)} ago` : `listed for ${since(now - r.start)}`}. GDACS gives a point and no outline, so how much of it is here is unknown.`, by: r.source, url: r.url };
 }
 
 /** What is reaching a point and what last did, from the records on the page and, where it is at hand, the year's earthquakes. */
@@ -99,7 +100,7 @@ export function answer(p: LonLat, incidents: Incident[], past: Past[] | null, no
         if (!r.at || r.magnitude === undefined || r.start > now) continue;
         const q = { ...r, magnitude: r.magnitude, depth: r.depth ?? 10, at: r.at }, hit = quakeHit(i.id, q, p, now, r === i.reports[0] ? i.extra.shake : undefined), d = km(r.at, p);
         if (hit) { hits.push(hit); shocks++; }
-        if (d < least) { least = d; const ago = since(now - r.start); nearest = { event: i.id, at: r.start, now: false, brief: "", says: `magnitude ${r.magnitude.toFixed(1)}, ${away(p, r.at)}, ${ago} ago`, by: r.source, url: r.url }; }
+        if (d < least) { least = d; const ago = since(now - r.start); nearest = { event: i.id, at: r.start, now: false, brief: "", what: `Magnitude ${r.magnitude.toFixed(1)}`, says: `, ${away(p, r.at)}, ${ago} ago`, by: r.source, url: r.url }; }
       }
       continue;
     }

@@ -1,6 +1,8 @@
 # Paused operation
 
-On 23 December 2026 the owner resumed two things. The first is public hosting of the static page, the globe built by `npm run build:static`, which reads the public feeds in the reader's browser. The second is one model job, the short cited [brief](brief.md) that `api/brief.ts` writes beside it. Everything else stays as the owner paused it on 21 October 2026: collection, the worker, the D1 app, the launchd job, schedules, the hosted console and every other model call. Neither of the two authorizes resuming any of those.
+On 23 December 2026 the owner resumed two things. The first is public hosting of the static page, the globe built by `npm run build:static`, which reads the public feeds in the reader's browser. The second is one model job, the short cited [brief](brief.md) that `api/brief.ts` writes beside it. Everything else stays as the owner paused it on 21 October 2026: collection, the worker, the D1 app, the launchd job, their schedules, the hosted console and every other model call.
+
+On 24 December 2026 the owner asked for a third: one scheduled GitHub Action that publishes the page's copy of the feeds and the Atom [feeds](feeds.md). It has no key, no database and no model, and shares nothing with the paused collector. None of the three authorizes resuming anything else.
 
 At shutdown, the dedicated local launchd worker was stopped and persistently disabled. The remote collector's schedules were emptied and its explicit pause guard was deployed. Queued work, local spools, the budget ledger and private configuration were preserved. The hosted private application and database were retained. These are shutdown observations, not a continuously refreshed service-health report.
 

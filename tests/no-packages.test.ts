@@ -1,4 +1,4 @@
-// What the public site runs, in the browser and on its host, is written in this repository.
+// What the public site runs, in the browser, on its host and on its schedule, is written in this repository.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -31,6 +31,14 @@ test("the public page is made of our own files", () => {
   const { seen, foreign } = reach(["src/planet/main.ts"]);
   assert.deepEqual(foreign, []);
   for (const file of ["src/planet/ui/jsx/jsx-runtime.ts", "src/planet/engine/worker.ts", "src/planet/engine/live-worker.ts", "src/planet/gl/planet.ts"]) assert.ok(seen.has(path.resolve(file)), `${file} was followed`);
+});
+test("so is the scheduled job, which installs nothing", () => {
+  const { seen, foreign } = reach(["scripts/feeds.ts"]);
+  assert.deepEqual(foreign, []);
+  assert.ok(seen.has(path.resolve("src/live/snapshot.ts")));
+  const job = readFileSync(".github/workflows/feeds.yml", "utf8");
+  assert.doesNotMatch(job, /npm (ci|i|install)|npx/);
+  for (const [, action] of job.matchAll(/uses: (\S+)/g)) assert.match(action, /^actions\/[\w-]+@[0-9a-f]{40}$/, "every action is pinned to a commit");
 });
 test("so are the functions behind it, with Node's own modules", () => {
   const { seen, foreign } = reach(["api/brief.ts", "api/live/[part].ts"]);

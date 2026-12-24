@@ -52,6 +52,7 @@ export class Stage {
   private seenAt = 0;
   private lit = "";
   private hover: { x: number; y: number } | null = null;
+  private places: { name: string; at: LonLat }[] = [];
   readonly still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   /** Milliseconds of main-thread work per frame, for the performance check. */
   readonly costs: number[] = [];
@@ -95,6 +96,10 @@ export class Stage {
   private get home() { return this.planet.view.flat ? this.layout.room / 5.1 : this.layout.room / 2.12; }
 
   setCities(c: City[]) { this.cities = c; this.dirty = true; }
+  /** The reader's own towns, marked in the light people have here. */
+  setPlaces(p: { name: string; at: LonLat }[]) { this.places = p; this.dirty = true; }
+  /** Turns to a town and comes near enough to see what is around it. */
+  look(at: LonLat) { this.target = { lon: at[0], lat: Math.max(-70, Math.min(70, at[1])), radius: Math.max(this.planet.view.radius, this.home * 2.4) }; }
   setTrust(t: Trust) { this.trust = t; this.relight(true); }
   setHeat(on: boolean) { this.planet.heat = on ? 1 : 0; this.dirty = true; }
   setFlat(on: boolean) {
@@ -392,6 +397,12 @@ export class Stage {
         if (d === null || d < 4) continue;
         for (const bearing of [70, 290, 120, 240, 20, 160]) { const p = v.project(travel(epicentre, bearing, d)); if (p.front > 0.15) { write(name, p.x + 4, p.y, `700 13px ${face}`, "#EAF1FF", true); break; } }
       }
+    }
+    for (const p of this.places) {
+      const q = v.project(p.at);
+      if (q.front < 0.1) continue;
+      g.strokeStyle = "rgba(255,226,178,.95)"; g.lineWidth = 1.6; g.beginPath(); g.arc(q.x, q.y, 4.5, 0, 7); g.stroke();
+      write(p.name, q.x + 10, q.y, `650 12.5px ${face}`, "rgba(255,226,178,.95)");
     }
     // Events first, by consequence, then towns by size.
     const room = v.width < 700 ? 3 : 7;

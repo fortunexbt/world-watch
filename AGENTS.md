@@ -57,12 +57,14 @@ Two things live here. The front page (`index.html`, `src/planet/`) is a static g
 ## What is paused
 
 - On 23 December 2026 the owner resumed public hosting of the static page and, for one job, model calls: the short brief in `api/brief.ts`. Collection, the worker, the D1 app and its launchd job, paused on 21 October 2026, stay off, and so does every other model call.
+- On 24 December 2026 the owner asked for one schedule: `.github/workflows/feeds.yml` runs `scripts/feeds.ts` every half hour and publishes to GitHub Pages ([docs/feeds.md](docs/feeds.md)). It has no key and calls no model. It is the only schedule allowed.
 - The page and the brief go to the Vercel project `fortunexbt-world-watch`, from `dist-static/` and `api/` only. `vercel.json` holds the headers. Git pushes don't deploy it.
 - The brief calls OpenAI and Anthropic with `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`, which the owner sets as sensitive variables on Vercel. Never ask for, print, log, pull or copy them. `src/brief/` enforces the spending limits in [docs/brief.md](docs/brief.md); don't widen them without the owner.
 - Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, console deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
 - Never raise budgets, reset the ledger, discard queued work or substitute a model to get past the pause.
 - `npm run build:static` and `npm run preview:static` are allowed and are how you look at the front page. They have no server side, so they show no brief.
 - `npm run local` is allowed. It serves the page and a brief on 127.0.0.1:4320 with whatever model already runs on this computer, and starts none itself. `src/local/` shares the hosted brief's selection, prompt and check, so change those in `src/planet/engine/brief.ts`, once.
+- `npm run feeds` is allowed. It reads the public feeds once and writes `work/feeds`. It publishes nothing.
 - `npm run demo` is allowed and is how you look at the console. It starts a throwaway local server and temp database on 127.0.0.1:4319, pulls only the four public structured feeds and runs no model. Ctrl-C deletes its data.
 
 ## Checks
@@ -91,9 +93,12 @@ Tests inject upstream fetches and model calls and start temporary Vite servers. 
 
 ## Front page
 
-- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is JSX compiled by our own `ui/jsx/jsx-runtime.ts`, and `ui/App.tsx` holds the state in plain variables. The page, its workers and `api/` import no package (`tests/no-packages.test.ts`); only the console uses React. One clock drives all of it. Nothing may show a value published after the clock without saying that it does.
+- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is JSX compiled by our own `ui/jsx/jsx-runtime.ts`, and `ui/App.tsx` holds the state in plain variables. The page, its workers, `api/` and the scheduled job import no package (`tests/no-packages.test.ts`). The job runs on Node alone, which only strips types, so what it imports can't use enums or parameter properties; only the console uses React. One clock drives all of it. Nothing may show a value published after the clock without saying that it does.
 - Every sentence about trust comes from `public/data/trust.json`, which `npm run eval:revisions` writes from `eval/revisions/`. Never type a rate by hand. A bucket with under 20 cases says so instead of giving a range.
 - Files in `public/data/` are built by `scripts/data/`; licences and hashes are in `docs/data.md`. Update both together. `npm run snapshot` takes a new dated copy of the feeds.
+- A place somebody names stays in their browser. No request may depend on which place it is, except a feed they press. The address carries a town, never an exact position. Warnings are read for the US and Canada only, and the page says so wherever else a place is.
+- What the feeds say comes from `src/planet/engine/atom.ts`, under the same rules as the page. An entry changes only for a corrected magnitude, a new alert level or a withdrawal, because every change can ring somebody's phone.
+- The support link is under About and once after a place's answer. Nowhere else.
 - Few words at rest: the globe has the window, with five short events, one small sheet and one timeline. Anything longer opens on request (All events, The brief, About, Details). Don't add text to the resting page. Nothing plays by itself and there is no replay: the clock moves only when somebody drags it.
 - The look: a dark planet where the only warm light is people (and satellite heat), pale blue for waves, one sheet of canary copy paper with indigo ink for the open event, Schibsted Grotesk throughout. Rank shows as size and brightness of type. Don't add badges, severity colours, pins, cards or a second accent.
 - Tone: people live under these lights. No alarm words, no exclamation, no sound.
