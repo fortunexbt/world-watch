@@ -62,6 +62,25 @@ That starts a throwaway local server and database, reads the four public feeds a
 
 The hosted page carries at most four sentences on what is new, written by a small model from the same feeds. Code drops any sentence whose records, numbers, places or dates it can't match. When no model answers, the page shows the last good brief for six hours, then the agencies' own fields. [How it is made and what the check misses](docs/brief.md).
 
+## Run it with your own model
+
+```sh
+npm ci
+npm run local
+```
+
+Open `http://127.0.0.1:4320`. This is the same page with a brief that is written on your computer and refreshed every five minutes when the records change. It also sums up the open event, says what is new since your last visit and answers questions about the events listed. Every answer goes through the same check, and the page shows the sentences it dropped.
+
+It looks for a loaded model in LM Studio, then Ollama, then llama.cpp, on their usual ports. To name a server or a model yourself:
+
+```sh
+WORLD_WATCH_MODEL=http://127.0.0.1:1234/v1#model-name npm run local
+```
+
+There is no key and no telemetry. Only the public feeds are contacted, and an address that isn't on your computer is refused unless you add `-- --allow-remote-model`. Without a model the page still works, with a brief built from the agencies' own fields. A small model can still join true facts badly, and the check doesn't catch that.
+
+This has been tested with a stand-in model server. It has been run with no real local model so far.
+
 ## Check a checkout
 
 ```sh

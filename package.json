@@ -16,6 +16,7 @@
     "migrate": "wrangler d1 migrations apply europe-watch --local",
     "preview": "vite --host 127.0.0.1 --port 5173",
     "open": "tsx src/operator/preview.ts",
+    "local": "tsx scripts/local.ts",
     "demo": "tsx scripts/demo.ts",
     "eval:severity": "tsx scripts/severity-eval/run.ts",
     "eval:revisions": "tsx scripts/revisions-eval.ts",

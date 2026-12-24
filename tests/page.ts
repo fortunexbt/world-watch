@@ -108,6 +108,24 @@ try {
       await page.locator(".wire ol button", { hasText: /^Cyclone/ }).first().click();
       await page.waitForTimeout(1500);
       await shot("storm");
+
+      // The local edition's page is the same build. Its server says so in the brief, and then the questions appear.
+      assert.equal(await page.locator(".ask").count(), 0, "the hosted page takes no questions");
+      await brief({ ...said, by: "small-model", local: { model: "small-model", dropped: [{ text: "Nine people died.", why: "number: 9 people" }] } });
+      await page.route(/\/api\/ask$/, (r) => {
+        assert.deepEqual(r.request().postDataJSON().kind, "question");
+        return r.fulfill({ json: { by: "small-model", lines: said.lines, dropped: [] } });
+      });
+      await page.goto(base);
+      await page.locator(".ask input").fill("Where was it?");
+      await page.locator(".ask form button").click();
+      await page.locator(".ask cite a").first().waitFor();
+      if (size === "phone") await page.locator(".desk > .brief .how button").click();
+      await page.locator(".brief details summary").first().click();
+      assert.match(await page.locator(".brief").first().innerText(), /small-model, running on this computer, wrote this[\s\S]*1 sentence dropped by the check[\s\S]*Reason: number: 9 people\./);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll with the questions open");
+      await page.locator(".brief").first().scrollIntoViewIfNeeded();
+      await shot("local");
       assert.deepEqual(errors, []);
       console.log(`${engine.name()} ${size}: passed`);
       await page.context().close();

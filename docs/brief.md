@@ -49,6 +49,10 @@ vercel env add ANTHROPIC_API_KEY production --sensitive
 
 The CLI asks for each value, so it stays out of your shell history. Either key alone works, and with neither the page shows the field-built brief. Deploy again after setting them. Set a spending limit in each provider's own console too. Keep keys out of every file here: `npm run audit:public` fails on anything shaped like one, and `npm run test:page` fails if one, or code that uses one, reaches the browser files.
 
+## On your own computer
+
+`npm run local` runs the same selection, prompt and check with a model on your computer. A brief there is attempted every five minutes when records change, with no cap, and a dropped sentence is shown with its reason instead of only being logged. Questions, event summaries and "what is new" exist only there: the hosted page takes nothing from a visitor.
+
 ## Choosing the model
 
 GPT-6 Luna writes first and Claude Haiku 5.5 is the second try. On 23 December 2026 both got the same 6 real inputs, and every sentence was read against its records:

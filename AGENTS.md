@@ -62,6 +62,7 @@ Two things live here. The front page (`index.html`, `src/planet/`) is a static g
 - Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, console deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
 - Never raise budgets, reset the ledger, discard queued work or substitute a model to get past the pause.
 - `npm run build:static` and `npm run preview:static` are allowed and are how you look at the front page. They have no server side, so they show no brief.
+- `npm run local` is allowed. It serves the page and a brief on 127.0.0.1:4320 with whatever model already runs on this computer, and starts none itself. `src/local/` shares the hosted brief's selection, prompt and check, so change those in `src/planet/engine/brief.ts`, once.
 - `npm run demo` is allowed and is how you look at the console. It starts a throwaway local server and temp database on 127.0.0.1:4319, pulls only the four public structured feeds and runs no model. Ctrl-C deletes its data.
 
 ## Checks

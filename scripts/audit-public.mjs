@@ -66,6 +66,7 @@ for (const file of files) {
     "https://user:pass@example.chatgpt.site",
     "https://user:secret@publisher.test/",
     "https://user:secret@example.org/",
+    "http://user:pass@127.0.0.1/v1",
   ];
   let scanContent = content;
   for (const vector of syntheticCredentialVectors)
