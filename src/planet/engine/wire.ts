@@ -49,6 +49,15 @@ export function headline(g: Group): string {
   return `${what[0].toUpperCase()}${what.slice(1)} warning${g.reports.length > 1 ? "s" : ""}${where ? ` in ${where}` : ""}`;
 }
 
+/** The few words an event gets while it is one of several: where, then what. */
+export function short(g: Group): { where: string; what: string } {
+  const [r] = g.reports, far = /^(\d+) km [NSEW]{1,3} of (.+)$/.exec(r.place);
+  if (g.hazard === "earthquake") return { where: far && +far[1] <= 100 ? `Near ${far[2]}` : spell(r.place || "Place not given").replace(/^./, (c) => c.toUpperCase()), what: `Magnitude ${r.magnitude!.toFixed(1)}` };
+  const where = listing(r.source === "gdacs" ? countries(r.place) : regions(g), 1);
+  if (g.hazard === "cyclone") return { where: headline(g).split(",")[0], what: where || "At sea" };
+  return { where: where || headline(g), what: NOUN[g.hazard] };
+}
+
 /** One line on who is affected. States the count's nature every time: estimated, warned, or nearby. */
 export function reachLine(i: Incident): string {
   const e = i.exposure;
