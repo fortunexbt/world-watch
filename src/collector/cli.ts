@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../shared/env.js";
 import { lookup } from "node:dns/promises";
 import { readFile } from "node:fs/promises";
 import { collectSources } from "./index.js";

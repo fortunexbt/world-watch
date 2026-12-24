@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../shared/env.js";
 import { hostname, homedir } from "node:os";
 import path from "node:path";
 import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";

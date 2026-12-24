@@ -1,6 +1,6 @@
 import { chromium } from "@playwright/test";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { parse } from "dotenv";
+import { parseEnv as parse } from "node:util";
 // Manual smoke harness: explicitly local, never a production acceptance test.
 const target = new URL(process.env.EW_BROWSER_URL || "http://127.0.0.1:8787");
 if (
