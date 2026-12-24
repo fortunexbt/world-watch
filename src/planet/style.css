@@ -138,8 +138,8 @@ ul, ol { list-style: none; padding: 0; }
   .views { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 6px; margin: 0; }
   .views .zoom { display: none; }
   .paper { margin: 0; overflow: visible; }
-  .brief { position: relative; background: var(--night); padding: 0 16px 6px; }
-  .brief h2 { margin-top: 4px; }
+  .desk > .brief { position: relative; background: var(--night); padding: 0 16px 6px; }
+  .desk > .brief h2 { margin-top: 4px; }
   .brief.aside { visibility: hidden; }
   .brief button { min-height: 44px; color: var(--canary); font-weight: 600; }
   .slip { padding: 18px 16px 30px; }

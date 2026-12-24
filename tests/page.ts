@@ -120,6 +120,7 @@ try {
       await page.locator(".ask input").fill("Where was it?");
       await page.locator(".ask form button").click();
       await page.locator(".ask cite a").first().waitFor();
+      if (size === "phone") await page.locator(".desk > .brief .how button").click();
       await page.locator(".brief details summary").first().click();
       assert.match(await page.locator(".brief").first().innerText(), /small-model, running on this computer, wrote this[\s\S]*1 sentence dropped by the check[\s\S]*Reason: number: 9 people\./);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll with the questions open");
