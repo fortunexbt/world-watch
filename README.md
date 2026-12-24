@@ -111,3 +111,5 @@ The application code is [MIT](LICENSE), copyright fortunexbt. The data, map and 
 | `public/fonts/` | Schibsted Grotesk | [SIL Open Font License 1.1](public/fonts/OFL.txt) |
 
 `public/data/snapshot.json`, the files in `tests/fixtures/` and `public/data/trust.json` mix the four live feeds, so each part keeps its issuer's terms. `research/world-atlas/` lists addresses of publishers, mostly Wikidata records (CC0) read through [Media Directory](https://media.datainfo.ai/en/about/), whose own field `catalog_website_status` has no stated licence. The list grants no right to what the publishers put out. Downloads, dates and hashes are in [docs/data.md](docs/data.md).
+
+If World Watch is useful to you, you can [support this project](https://fortunexbt.com/support).
