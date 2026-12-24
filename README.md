@@ -23,7 +23,7 @@ Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says 
 - Reads USGS, GDACS, the US National Weather Service and Environment and Climate Change Canada in the browser, every five minutes, straight from the issuer.
 - Joins reports of the same event. A USGS earthquake and its GDACS twin become one entry, touching US and Canadian warnings become one storm, aftershocks fold into the main shock. The sheet names each source, links its record and says where the accounts differ.
 - Ranks by consequence. It counts the people in reach on a world population grid, weights them by how hard they are hit, and adds the issuer's alert step. The sum is printed on every sheet.
-- Draws the week as a drum record, one line per UTC day, the way a seismograph does. Drag it and the clock follows.
+- Draws the week as one seismograph line. Drag it and the clock follows.
 - Shows a cyclone's forecast track with a ring at each day: where nine in ten past storms ended up at that lead time.
 - Tells you what changed since you last looked, including corrections and events that were withdrawn. That note stays in your browser.
 

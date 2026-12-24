@@ -31,6 +31,7 @@ export class Stage {
   private clock = Date.now();
   private curves = new Map<number, { P: Curve; S: Curve }>();
   private target: { lon: number; lat: number; radius: number } | null = null;
+  private shift: [number, number] | null = null;
   private spin = { x: 0, y: 0 };
   private pointers = new Map<number, { x: number; y: number }>();
   private frame = 0;
@@ -45,6 +46,9 @@ export class Stage {
   onPick: (id: string) => void = () => {};
   /** Middle of the free area, as fractions of the canvas, and how much of it the planet may use. */
   layout = { x: 0.5, y: 0.5, room: 600 };
+
+  /** Where the page has text of its own, as left, top, right and bottom on the canvas. Names on the map stay out of it. */
+  covered: [number, number, number, number][] = [];
 
   constructor(private canvas: HTMLCanvasElement, labels: HTMLCanvasElement) {
     this.planet = new Planet(canvas);
@@ -69,8 +73,10 @@ export class Stage {
     this.layout = layout;
     this.planet.resize(width, height, dpr);
     o.width = width * dpr; o.height = height * dpr;
-    v.shift = [width * (layout.x - 0.5), height * (layout.y - 0.5)];
-    if (first) v.radius = this.home; else v.radius *= layout.room / was;
+    this.shift = [width * (layout.x - 0.5), height * (layout.y - 0.5)];
+    if (first) { v.shift = this.shift; this.shift = null; v.radius = this.home; }
+    // Opening a panel makes room for it: the planet glides over instead of jumping.
+    else if (layout.room !== was) this.target = { lon: this.target?.lon ?? v.lon, lat: this.target?.lat ?? v.lat, radius: ((this.target?.radius ?? v.radius) * layout.room) / was };
     this.dirty = true;
   }
   private get home() { return this.planet.view.flat ? this.layout.room / 5.1 : this.layout.room / 2.12; }
@@ -212,7 +218,13 @@ export class Stage {
   }
 
   private move(dt: number) {
-    const v = this.planet.view;
+    const v = this.planet.view, to = this.shift;
+    if (to) {
+      const k = this.still ? 1 : ease(6, dt);
+      v.shift = [v.shift[0] + (to[0] - v.shift[0]) * k, v.shift[1] + (to[1] - v.shift[1]) * k];
+      if (Math.hypot(to[0] - v.shift[0], to[1] - v.shift[1]) < 0.3) { v.shift = to; this.shift = null; }
+      this.dirty = true;
+    }
     if (this.target) {
       const k = this.still ? 1 : ease(3.4, dt), dx = wrap(this.target.lon - v.lon);
       v.lon = wrap(v.lon + dx * k); v.lat += (this.target.lat - v.lat) * k;
@@ -301,7 +313,7 @@ export class Stage {
   }
 
   private labels() {
-    const g = this.overlay, v = this.planet.view, dpr = Math.min(2, devicePixelRatio || 1), taken: [number, number, number, number][] = [];
+    const g = this.overlay, v = this.planet.view, dpr = Math.min(2, devicePixelRatio || 1), taken = [...this.covered];
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, v.width, v.height);
     g.textBaseline = "middle"; g.lineJoin = "round";
