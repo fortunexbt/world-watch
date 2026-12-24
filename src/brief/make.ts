@@ -27,6 +27,8 @@ export interface Writer {
   every?: number;
   daily?: number;
   monthly?: number;
+  /** Called when another visitor's attempt is under way, so this answer is out of date in seconds. */
+  busy?: () => void;
   log?: (note: Record<string, unknown>) => void;
 }
 
@@ -52,7 +54,7 @@ export const written = (known: Fact[]) => known.map((f) => JSON.stringify({ id: 
 
 /** Reads the feeds, picks what is new, and returns a brief that is safe to publish whatever fails. */
 export const makeBrief = async (t: Writer & Ground) => writeBrief(await readWorld(t.now, t), t);
-export async function writeBrief({ incidents, histories }: World, { now, store, ask, models, every = 3 * HOUR, daily = 40, monthly = 500, log = () => {} }: Writer): Promise<Brief> {
+export async function writeBrief({ incidents, histories }: World, { now, store, ask, models, every = 3 * HOUR, daily = 40, monthly = 500, log = () => {}, busy = () => {} }: Writer): Promise<Brief> {
   const known = facts(incidents, histories, now), plain: Brief = { time: now, by: null, lines: plainLines(incidents, known) };
   if (!known.length) return plain;
 
@@ -70,7 +72,8 @@ export async function writeBrief({ incidents, histories }: World, { now, store, 
   if (chain.length && now - (kept?.asked ?? 0) >= every) {
     // Every call and write this attempt could make is counted before the first is made, so a crash or a race can only undercount what is left.
     const next: Kept = { day, calls: calls + chain.length, month, writes: writes + 2, print: mark, asked: now, ok: false, good };
-    const mine = await store.write(next, tag).catch((e) => { log({ store: reason(e) }); return null; });
+    const mine = await store.write(next, tag).catch((e) => { log({ store: reason(e) }); return undefined; });
+    if (mine === null) busy();
     if (mine) {
       next.calls = calls;
       for (const model of chain) {
@@ -83,7 +86,7 @@ export async function writeBrief({ incidents, histories }: World, { now, store, 
       }
       await store.write({ ...next, good }, mine).catch((e) => log({ store: reason(e) }));
     }
-  }
+  } else if (kept && !kept.ok && now - kept.asked < 6e4) busy();
   // The last good brief stands in for six hours, under its own time. After that the fields speak for themselves.
   return good && now - good.time < 6 * HOUR ? good : plain;
 }

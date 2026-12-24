@@ -20,10 +20,13 @@ export async function GET(request: Request) {
   let made = (await cache.get("answer").catch(() => null)) as { at: number; brief: Brief } | null | undefined;
   if (!made) {
     ground ??= { people: new People(file("people.bin.gz")), zones: unpackZones(file("nws-zones.bin.gz")) };
+    let busy = false;
     const brief = await makeBrief({
       now, ...ground, store: blobStore(`brief/${process.env.VERCEL_ENV ?? "development"}.json`),
-      models: ready(process.env), ask: (model, input) => ask(process.env, model, input), log: (note) => console.log(JSON.stringify(note)),
+      models: ready(process.env), ask: (model, input) => ask(process.env, model, input), log: (note) => console.log(JSON.stringify(note)), busy: () => { busy = true; },
     });
+    // Whoever is writing the new brief will store it. Keeping this answer would hide it for an hour.
+    if (busy) return Response.json(brief, { headers: { "cache-control": "public, max-age=0, s-maxage=10" } });
     made = { at: now, brief };
     // An empty brief means the feeds were down or quiet, which is worth asking about again sooner.
     await cache.set("answer", made, { ttl: brief.lines.length ? 3600 : 300 }).catch(() => {});
