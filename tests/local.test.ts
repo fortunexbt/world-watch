@@ -133,3 +133,14 @@ test("a model is found on the usual ports, and one LM Studio hasn't loaded is le
   assert.deepEqual(await at({ "http://127.0.0.1:1234/api/v0/models": idle, "http://127.0.0.1:11434/api/tags": { models: [{ name: "tiny:1b" }] } }), { url: "http://127.0.0.1:11434/v1", name: "tiny:1b" });
   assert.deepEqual(await at({ "http://127.0.0.1:8080/v1/models": { data: [{ id: "gguf" }] } }), { url: "http://127.0.0.1:8080/v1", name: "gguf" });
 });
+test("a model named by its file shows no folder, and is asked not to think first", async () => {
+  const m = await fakeModel(), w = await edition({ url: m.url, name: "/Users/someone/models/Small-4B-Q4.gguf" });
+  try {
+    m.say = () => ({ sentences: [TURKEY] });
+    await until(async () => (await w.brief()).by === "Small-4B-Q4");
+    const b = await w.brief(), a = await w.answer({ kind: "event", ids: ["usgs:us1"] });
+    assert.deepEqual([b.local.model, a.by], ["Small-4B-Q4", "Small-4B-Q4"]);
+    assert.ok(!JSON.stringify([b, a]).includes("someone"));
+    assert.deepEqual([m.seen[0].body.model, m.seen[0].body.chat_template_kwargs], ["/Users/someone/models/Small-4B-Q4.gguf", { enable_thinking: false }]);
+  } finally { w.close(); m.close(); }
+});

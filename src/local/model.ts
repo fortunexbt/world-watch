@@ -4,6 +4,8 @@ import { SCHEMA } from "../planet/engine/brief.js";
 
 /** A model on an OpenAI-compatible server. */
 export interface Model { url: string; name: string }
+/** llama.cpp names a model by its file, which would put the reader's folders on the page. */
+export const shown = (name: string) => (/\.gguf$/i.test(name) ? name.split(/[\\/]/).at(-1)!.slice(0, -5) : name);
 type Json = (url: string) => Promise<any>;
 const json: Json = async (url) => { const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(1500) }); if (!r.ok) throw Error(String(r.status)); return r.json(); };
 
@@ -38,11 +40,11 @@ export async function findModel(set: { url: string; name: string } | null, get: 
   return null;
 }
 
-/** The hosted brief's request without a key. Local models are slower and may think first, so both limits are wider. */
+/** The hosted brief's request without a key. Local models are slower, and some servers ignore the request not to think first, so both limits are wider. */
 export const askLocal = (m: Model, task: string, input: string, call: typeof fetch = fetch): Promise<Reply> =>
   send("the local model", {
     url: `${m.url}/chat/completions`, headers: {},
-    body: { model: m.name, temperature: 0, max_tokens: 1500, messages: [{ role: "system", content: task }, { role: "user", content: input }], response_format: { type: "json_schema", json_schema: { name: "brief", strict: true, schema: SCHEMA } } },
+    body: { model: m.name, temperature: 0, max_tokens: 1500, chat_template_kwargs: { enable_thinking: false }, messages: [{ role: "system", content: task }, { role: "user", content: input }], response_format: { type: "json_schema", json_schema: { name: "brief", strict: true, schema: SCHEMA } } },
     // Some servers put reasoning or a code fence around the object.
     said: (r) => { const s = String(r.choices[0].message.content).split("</think>").at(-1)!; return s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1); },
     used: (r) => ({ input: r.usage?.prompt_tokens ?? 0, output: r.usage?.completion_tokens ?? 0 }),

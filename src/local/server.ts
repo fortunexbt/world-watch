@@ -4,7 +4,7 @@ import path from "node:path";
 import { reason } from "../brief/ask.js";
 import { type Ground, type Kept, type Reply, type Store, type World, readWorld, writeBrief, written } from "../brief/make.js";
 import { ASKS, type Brief, type Dropped, type Fact, type Line, PROMPT, check, facts, pastFact, plainLines } from "../planet/engine/brief.js";
-import type { Model } from "./model.js";
+import { type Model, shown } from "./model.js";
 
 const MINUTE = 6e4, TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".gz": "application/gzip", ".txt": "text/plain; charset=utf-8" };
 export interface Answer { by: string | null; lines: Line[]; dropped: Dropped[]; note?: string }
@@ -33,7 +33,7 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
     const mine = model;
     let lost: Dropped[] | null = null;
     const made = await writeBrief(world, {
-      now, store, every, daily: Infinity, monthly: Infinity, models: mine ? [mine.name] : [],
+      now, store, every, daily: Infinity, monthly: Infinity, models: mine ? [shown(mine.name)] : [],
       ask: (_, input) => inTurn(async () => { const r = await ask(mine!, PROMPT, input); lost = check(r.sentences, facts(world!.incidents, world!.histories, now)).dropped; return r; }),
     });
     if (lost) dropped = lost;
@@ -55,7 +55,7 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
     if (!mine) return { by: null, lines: plain, dropped: [], note: asked ? "Questions need a model, and none is running on this computer." : "No model is running, so this is from the agencies' own fields." };
     try {
       const { sentences } = await inTurn(() => ask(mine, task, written(known) + asked)), r = check(sentences, known, false);
-      if (r.lines.length) return { by: mine.name, ...r };
+      if (r.lines.length) return { by: shown(mine.name), ...r };
       return { by: null, lines: plain, dropped: r.dropped, note: r.dropped.length ? "Nothing the model wrote passed the check." : asked ? "The records on screen don't answer that." : "The model wrote nothing." };
     } catch (e) {
       model = null;
@@ -71,7 +71,7 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
     if (pathname === "/api/brief" && req.method === "GET") {
       if (!world) { void refresh(); for (let k = 0; !brief && working && k < 600; k++) await new Promise((r) => setTimeout(r, 100)); }
       else if (Date.now() - readAt > every) void refresh();
-      return send(res, 200, { ...(brief ?? { time: Date.now(), by: null, lines: [] }), local: { model: model?.name ?? null, dropped } });
+      return send(res, 200, { ...(brief ?? { time: Date.now(), by: null, lines: [] }), local: { model: model && shown(model.name), dropped } });
     }
     if (pathname === "/api/ask" && req.method === "POST") {
       // A page elsewhere can't send this type without asking first, and is never told yes.
