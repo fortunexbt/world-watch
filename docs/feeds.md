@@ -30,7 +30,7 @@ The agencies are asked once for everybody. A run makes about seven requests, plu
 - **The job stops.** The page uses the newer of the last published copy and the one in the repository, and says its age. The live feeds don't depend on it. GitHub emails the owner about a failed run.
 - **Nobody touches the repository for 60 days.** GitHub turns schedules off in public repositories that have been quiet that long. A weekly job re-enables this one, which should reset that clock, but GitHub doesn't document that it does. If the feeds stop, press Enable on the workflow's page.
 
-GitHub starts scheduled jobs late when it is busy. With that, Pages' ten-minute cache and the reader's own timetable, an event can take an hour or more to arrive. These are not warnings.
+GitHub starts scheduled jobs late or not at all when it is busy, so each run books the next through the 28-minute timer of the `next-reading` environment (set it under Settings, Environments, in a copy of this repository). With that, Pages' ten-minute cache and the reader's own timetable, an event can take an hour or more to arrive. These are not warnings.
 
 ## Turning it on
 
