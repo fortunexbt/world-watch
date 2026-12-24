@@ -8,7 +8,7 @@ import type { Incident } from "./world.js";
 
 /** Every sentence on the page about an event comes from here, built from issuers' fields and counts. */
 
-const REGION: Record<string, string> = Object.fromEntries(
+export const REGION: Record<string, string> = Object.fromEntries(
   ("US-AL Alabama|US-AK Alaska|US-AZ Arizona|US-AR Arkansas|US-CA California|US-CO Colorado|US-CT Connecticut|US-DE Delaware|US-DC Washington, D.C.|US-FL Florida|US-GA Georgia|US-HI Hawaii|US-ID Idaho|US-IL Illinois|US-IN Indiana|US-IA Iowa|US-KS Kansas|US-KY Kentucky|US-LA Louisiana|US-ME Maine|US-MD Maryland|US-MA Massachusetts|US-MI Michigan|US-MN Minnesota|US-MS Mississippi|US-MO Missouri|US-MT Montana|US-NE Nebraska|US-NV Nevada|US-NH New Hampshire|US-NJ New Jersey|US-NM New Mexico|US-NY New York|US-NC North Carolina|US-ND North Dakota|US-OH Ohio|US-OK Oklahoma|US-OR Oregon|US-PA Pennsylvania|US-RI Rhode Island|US-SC South Carolina|US-SD South Dakota|US-TN Tennessee|US-TX Texas|US-UT Utah|US-VT Vermont|US-VA Virginia|US-WA Washington|US-WV West Virginia|US-WI Wisconsin|US-WY Wyoming|US-PR Puerto Rico|US-GU Guam|US-AS American Samoa|US-VI U.S. Virgin Islands|US-MP Northern Mariana Islands|" +
     "CA-AB Alberta|CA-BC British Columbia|CA-MB Manitoba|CA-NB New Brunswick|CA-NL Newfoundland and Labrador|CA-NS Nova Scotia|CA-NT Northwest Territories|CA-NU Nunavut|CA-ON Ontario|CA-PE Prince Edward Island|CA-QC Quebec|CA-SK Saskatchewan|CA-YT Yukon").split("|").map((r) => [r.slice(0, 5), r.slice(6)]),
 );
@@ -24,6 +24,7 @@ export function people(n: number) {
   if (n >= 995000) return `${tidy(n) / 1e6} million people`.replace(/^(\d+)\.0 /, "$1 ");
   return `${tidy(n).toLocaleString("en")} people`;
 }
+const about = (n: number) => (n < 50 ? "Almost nobody" : `About ${people(n)}`);
 const COMPASS: Record<string, string> = { N: "north", S: "south", E: "east", W: "west" };
 export const spell = (place: string) =>
   place.replace(/^(\d+) km ([NSEW]{1,3}) of /, (_, d, c: string) => `${d} km ${[...c].map((l) => COMPASS[l]).join("-").replace(/^(north|south)-(east|west)$/, "$1$2").replace(/-(north|south)-(east|west)$/, "-$1$2")} of `);
@@ -70,8 +71,8 @@ export function reachLine(i: Incident): string {
     return `About ${people(above)} in shaking of intensity ${strong.label.replace(" and above", "")} or more.`;
   }
   if (e.method === "wind") return total >= 50 ? `About ${people(total)} inside winds of 60 km/h or more, forecast track included.` : "Almost nobody inside its winds so far.";
-  if (e.method === "warned area") return `About ${people(total)} inside the warned area.`;
-  return `About ${people(total)} ${e.bands[0].label}.`;
+  if (e.method === "warned area") return `${about(total)} inside the warned area.`;
+  return `${about(total)} ${e.bands[0].label}.`;
 }
 
 const AGENCY: Record<string, string> = { us: "USGS", pt: "Pacific Tsunami Warning Center", at: "National Tsunami Warning Center", ak: "Alaska Earthquake Center", ci: "Southern California network", nc: "Northern California network", hv: "Hawaiian Volcano Observatory", pr: "Puerto Rico network", uw: "Pacific Northwest network", nn: "Nevada network", uu: "Utah network" };

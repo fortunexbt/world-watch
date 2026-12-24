@@ -1,0 +1,58 @@
+# Reads the public feeds every half hour and publishes the page's fresh copy, the year's earthquakes and the Atom feeds on
+# GitHub Pages. Nothing is installed and nothing is committed. On a pull request it does everything but publish.
+name: Feeds
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/feeds.yml", "scripts/feeds.ts", "scripts/ts.mjs", "src/live/**", "src/planet/engine/**", "public/data/towns.txt.gz"]
+permissions: {}
+concurrency:
+  group: feeds-${{ github.event_name == 'pull_request' && github.ref || 'published' }}
+  cancel-in-progress: false
+jobs:
+  write:
+    if: github.event.schedule != '23 5 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: node --import ./scripts/ts.mjs scripts/feeds.ts work/feeds
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: work/feeds
+  publish:
+    needs: write
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  # GitHub turns schedules off in a public repository after 60 days without activity. Turning this one on again each week is meant to keep it running.
+  stay-on:
+    if: github.event.schedule == '23 5 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/feeds.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
