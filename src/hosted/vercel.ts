@@ -28,10 +28,11 @@ export class BlobError extends Error {
 
 /** A private file in Vercel Blob, past every cache, or null when there is none. */
 export async function readBlob(name: string, env = process.env): Promise<{ text: string; tag: string } | null> {
-  const { id, token } = pass(env), r = await fetch(`https://${id}.private.blob.vercel-storage.com/${name}?cache=0`, { headers: { authorization: `Bearer ${token}` } });
+  const { id, token } = pass(env), r = await fetch(`https://${id}.private.blob.vercel-storage.com/${name}?cache=0`, { headers: { authorization: `Bearer ${token}`, "accept-encoding": "identity" } });
   if (r.status === 404) return null;
   if (!r.ok) throw new BlobError(r.status, "read");
-  return { text: await r.text(), tag: r.headers.get("etag") ?? "" };
+  // Compressed on its way here, a file's tag comes marked weak, and a write that carries a weak tag is always refused.
+  return { text: await r.text(), tag: (r.headers.get("etag") ?? "").replace(/^W\//, "") };
 }
 
 /** Writes a private JSON file and returns its new tag. With a tag it replaces only that version, and without one it only creates. */
