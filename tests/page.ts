@@ -181,8 +181,8 @@ try {
       await search.fill("tokyo");
       await panel.locator(".found button").first().click();
       const tokyo = panel.locator(".place", { hasText: "Tokyo, Japan" });
-      assert.match(await tokyo.innerText(), /Nothing is reaching it now\.\s+The last thing that did: magnitude 5\.8, \d+ km northeast, 40 days ago\. Moderate shaking here, about intensity V by my estimate\. USGS\s+2 earthquakes reached it in the past year\./);
-      assert.match(await panel.locator("footer").innerText(), /Local weather warnings are read for the US and Canada only\. Not a warning service\./);
+      assert.match(await tokyo.innerText(), /Nothing is reaching it now\.\s+The last thing that did: magnitude 5\.8, \d+ km northeast, 40 days ago\. Moderate shaking here, about intensity V by my estimate\. USGS\s+2 earthquakes of magnitude 4\.5 or more reached it in the past year\./);
+      assert.match(await panel.locator("footer").innerText(), /^Watches and advisories aren't read, only warnings\. Local weather warnings are read for the US and Canada only\. Not a warning service\./);
       await town.waitForFunction(() => location.hash === "#place:139.69,35.69");
       assert.equal(await town.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll with places open");
       await town.screenshot({ path: `${out}/${engine.name()}-${size}-places.png`, caret: "initial" });
@@ -225,8 +225,13 @@ try {
       await town.waitForFunction((id) => location.hash === `#usgs:${id}` && (window as any).__stage?.focus?.id === `usgs:${id}`, late.id, { timeout: 60000 });
       await town.goto("about:blank");
       await town.goto(`${base}#usgs:us0000gone`);
-      await town.getByText("The linked event is no longer listed.").waitFor({ timeout: 60000 });
+      await town.getByText("The linked event isn't in the lists now.").waitFor({ timeout: 60000 });
       assert.equal(await town.getByRole("link", { name: "USGS record" }).getAttribute("href"), "https://earthquake.usgs.gov/earthquakes/eventpage/us0000gone");
+      await town.getByRole("link", { name: "USGS record" }).click({ trial: true });
+      // A link pasted into the open page is followed too.
+      await town.evaluate((id) => { location.hash = `usgs:${id}`; }, late.id);
+      await town.waitForFunction((id) => (window as any).__stage.focus?.id === `usgs:${id}`, late.id, { timeout: 5000 });
+      assert.equal(await town.getByText("The linked event isn't in the lists now.").count(), 0);
       await town.context().close();
       // The same answer in text where there is no WebGL2.
       const plainly = await (await browser.newContext(options)).newPage();

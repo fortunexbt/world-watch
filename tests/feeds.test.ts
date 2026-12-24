@@ -64,6 +64,9 @@ test("a storm keeps its entry while its warnings come and go, and one that stops
   const a = warning("a", ["US-MT"], -105, { start: NOW - 5 * HOUR }), b = warning("b", ["US-MT"], -104), c = warning("c", ["US-MT"], -103);
   const one = carry(null, told([a, b]), told([a, b]), NOW), two = carry(one, told([b, c]), told([b, c]), NOW + HOUR);
   assert.deepEqual([one[0].id, two.length, two[0].id, two[0].changed], ["nws:a", 1, "nws:a", one[0].changed]);
+  const flash = [a, b, warning("f", ["US-MT"], -103.5, { title: "Ice Storm Warning" })], ice = carry(one, told(flash), told(flash), NOW + HOUR);
+  assert.deepEqual([ice.length, ice[0].changed, ice[0].note], [1, NOW + HOUR, "Ice storm warning added."]);
+  assert.equal(carry(carry(ice, told([a, b]), told([a, b]), NOW + 2 * HOUR), told(flash), told(flash), NOW + 3 * HOUR)[0].changed, NOW + HOUR, "a kind of warning that comes back is not told again");
   const split = carry(one, told([a, warning("b", ["US-MT"], -90)]), told([a, warning("b", ["US-MT"], -90)]), NOW + HOUR);
   assert.deepEqual([split.length, new Set(split.map((e) => e.id)).size], [2, 2], "two storms made of one get two names");
   const orange = told([quake({ step: 2, level: "PAGER orange" })]), green = told([quake()]), kept = carry(carry(null, orange, orange, NOW), [], green, NOW + HOUR)[0];

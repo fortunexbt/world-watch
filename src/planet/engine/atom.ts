@@ -13,8 +13,8 @@ export const PUBLISHED = "https://fortunexbt.github.io/world-watch/";
 export const MAJOR = "major";
 export const feedUrl = (code: string) => `${PUBLISHED}${code.toLowerCase()}.xml`;
 
-/** One event as a feed tells it. `keys` are the records behind it, by which it is recognised next time. */
-export interface Entry { id: string; hazard: Hazard; title: string; page: string; lines: string[]; records: { name: string; url: string }[]; keys: string[]; began: number; magnitude: number | null; step: number; level: string }
+/** One event as a feed tells it. `keys` are the records behind it, by which it is recognised next time, and `kinds` the warnings in it. */
+export interface Entry { id: string; hazard: Hazard; title: string; page: string; lines: string[]; records: { name: string; url: string }[]; keys: string[]; kinds: string[]; began: number; magnitude: number | null; step: number; level: string }
 /** An entry with what the feed remembers of it: when it first told it, when it last changed in a way worth hearing, what changed, and when its issuers stopped listing it. */
 export interface Kept extends Entry { first: number; changed: number; note?: string; gone?: number }
 
@@ -68,7 +68,7 @@ export function entry(i: Incident, history: History | undefined, trust: Trust, n
   return {
     id: region ? `${region.toLowerCase()}/${i.id}` : i.id, hazard: i.hazard, title: headline(i) + area, page: `${SITE}#${i.id}`, lines,
     records: i.reports.slice(0, 5).map((x) => ({ name: x.source === "nws" || x.source === "eccc" ? `${ISSUER[x.source].short}, ${x.title.toLowerCase()}, ${x.place.split(";")[0]}` : `${ISSUER[x.source].short} record`, url: x.url })),
-    keys: i.reports.map((x) => x.key), began: Math.min(...i.reports.map((x) => x.start)), magnitude: quake ? r.magnitude! : null, step, level,
+    keys: i.reports.map((x) => x.key), kinds: [...new Set(warned.map((x) => x.title.toLowerCase()))].sort(), began: Math.min(...i.reports.map((x) => x.start)), magnitude: quake ? r.magnitude! : null, step, level,
   };
 }
 
@@ -76,7 +76,8 @@ const KEEP = 7 * DAY, MOST = 60;
 /**
  * What the feed says now, given what it said before. An event keeps its identity while it shares a record with an earlier entry,
  * so a storm whose warnings come and go is told once. `all` holds every event now listed: one that stopped qualifying here has
- * not ended. An entry counts as changed only for a corrected magnitude, a new alert level or an earthquake that was withdrawn.
+ * not ended. An entry counts as changed only for a corrected magnitude, a new alert level, a kind of warning it did not have
+ * before or an earthquake that was withdrawn.
  */
 export function carry(before: Kept[] | null, mine: Entry[], all: Entry[], now: number): Kept[] {
   const out: Kept[] = [], taken = new Set<Kept>();
@@ -91,8 +92,8 @@ export function carry(before: Kept[] | null, mine: Entry[], all: Entry[], now: n
     }
     taken.add(k);
     const moved = e.magnitude !== null && k.magnitude !== null && e.magnitude.toFixed(1) !== k.magnitude.toFixed(1) ? `Magnitude corrected from ${k.magnitude.toFixed(1)} to ${e.magnitude.toFixed(1)}.` : "";
-    const alert = e.step !== k.step ? `Alert level ${e.step > k.step ? "raised" : "lowered"}${k.level ? `, was ${k.level}` : ""}.` : "", fresh = moved || alert;
-    out.push({ ...e, id: k.id, first: k.first, changed: fresh ? now : k.changed, ...(fresh ? { note: [moved, alert].filter(Boolean).join(" ") } : k.note ? { note: k.note } : {}) });
+    const alert = e.step !== k.step ? `Alert level ${e.step > k.step ? "raised" : "lowered"}${k.level ? `, was ${k.level}` : ""}.` : "", joined = e.kinds.filter((x) => !k.kinds.includes(x)), kinds = joined.length ? `${listing(joined).replace(/^./, (c) => c.toUpperCase())} added.` : "", fresh = moved || alert || kinds;
+    out.push({ ...e, id: k.id, kinds: [...new Set([...k.kinds, ...e.kinds])], first: k.first, changed: fresh ? now : k.changed, ...(fresh ? { note: [moved, alert, kinds].filter(Boolean).join(" ") } : k.note ? { note: k.note } : {}) });
   }
   for (const k of before ?? []) {
     if (taken.has(k)) continue;

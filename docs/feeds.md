@@ -15,7 +15,7 @@
 
 An event is in a country's feed when its issuer names the country, or when a town of 15,000 people or more there is inside its shaking of intensity IV or its winds of 60 km/h. A storm over several states is told to each state through that state's own warnings. The text is made by the same code as the page's, from the issuers' fields, and every entry links to the records and says when it was put together.
 
-Each event is one entry. A feed reader hears about it again only when the magnitude is corrected, when an alert level changes, or when an earthquake is withdrawn. A storm keeps its entry while its warnings come and go, because it is recognised by any record it shares with last time. An entry stays for a week after its issuers stop listing the event, and says that they have. A feed holds the newest 60.
+Each event is one entry. A feed reader hears about it again only when the magnitude is corrected, when an alert level changes, when a kind of warning joins that the storm didn't have, or when an earthquake is withdrawn. A storm keeps its entry while its warnings come and go, because it is recognised by any record it shares with last time. An entry stays for a week after its issuers stop listing the event, and says that they have. A feed holds the newest 60.
 
 ## What it costs
 

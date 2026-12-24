@@ -58,7 +58,7 @@ export function open(root: Element, snapshot: Snapshot, trust: Trust) {
   let places = readPlaces(), visiting: Place | null = null, pinned: Place | null = null, towns: Towns | null = null, townless = false, past: Past[] | null = null;
   const seen = readSeen(), $ = <T extends Element>(q: string) => root.querySelector<T>(q)!;
   // An event can leave the live feeds while it is open; the page then turns to the one it would have opened on.
-  const current = () => incidents.find((i) => i.id === chosen) ?? incidents.find(kept) ?? incidents[0] ?? null;
+  const current = () => (chosen ? listed(chosen) : undefined) ?? incidents.find(kept) ?? incidents[0] ?? null;
 
   let due = false;
   const repaint = () => {
@@ -169,7 +169,7 @@ export function open(root: Element, snapshot: Snapshot, trust: Trust) {
       incidents = data.incidents;
       if (wanted) {
         const i = listed(wanted);
-        if (i) { chosen = i.id; wanted = null; } else if (read.live) { missed = wanted; wanted = null; }
+        if (i) { chosen = i.id; wanted = missed = null; } else if (read.live) { missed = wanted; wanted = null; }
       }
       if (Object.keys(data.histories).length) histories = { ...histories, ...data.histories };
       if (read.live) {
@@ -192,7 +192,7 @@ export function open(root: Element, snapshot: Snapshot, trust: Trust) {
     linked = link();
     if (linked?.place) return void visit(linked.place);
     const i = linked?.id && listed(linked.id);
-    if (i) choose(i.id); else if (linked?.id) { missed = linked.id; pinned = null; }
+    if (i) choose(i.id); else if (linked?.id) { wanted = missed = linked.id; pinned = null; }
     if (linked && Number.isFinite(linked.at)) clock = linked.at;
     repaint();
   });
@@ -259,7 +259,7 @@ export function open(root: Element, snapshot: Snapshot, trust: Trust) {
         <nav className="wire" aria-label="Events and notes">
           {panel === null ? (
             <>
-              {missed && <p className="quiet"><mark>The linked event is no longer listed. {missed.startsWith("usgs:") && <a href={`https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(missed.slice(5))}`} target="_blank" rel="noreferrer">USGS record</a>}</mark></p>}
+              {missed && <p className="quiet"><mark>The linked event isn't in the lists now. {missed.startsWith("usgs:") && <a href={`https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(missed.slice(5))}`} target="_blank" rel="noreferrer">USGS record</a>}</mark></p>}
               <ol>{incidents.slice(0, 5).map((i) => item(i, true))}</ol>
               <p className="doors">
                 <button className={busy ? "mine" : undefined} autoFocus={left === "places"} onClick={() => show("places")}><mark>{busy ? `${busy.name}${places.length > 1 ? ` and ${places.length - 1} more` : ""}: ${inBrief(said!.get(busy)!)}` : places.length ? "Your places" : "Your town"}</mark></button>

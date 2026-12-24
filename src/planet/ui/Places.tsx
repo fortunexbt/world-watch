@@ -47,7 +47,7 @@ export function Places({ places, visiting, answers, towns, lost, live, stale, ha
             {a.now.length ? a.now.slice(0, 4).map((h) => told(h)) : <p><strong>Nothing is reaching it now.</strong></p>}
             {a.now.length > 4 && <p>And {a.now.length - 4} more.</p>}
             {a.last && told(a.last, a.now.length ? "Before that: " : "The last thing that did: ")}
-            {a.year !== null && a.year > 1 && <p>{a.year} earthquakes reached it in the past year.</p>}
+            {a.year !== null && a.year > 1 && <p>{a.year} earthquakes of magnitude 4.5 or more reached it in the past year.</p>}
             {!a.now.length && !a.last && <p>{a.year === null ? "Nothing in this week's records did." : "By my estimate no earthquake of magnitude 4.5 or more has in the past year, and nothing else did this week."}{a.nearest && ` The closest earthquake this week was ${small(a.nearest.what)}${a.nearest.says}.`}</p>}
           </>
         )}
@@ -68,7 +68,7 @@ export function Places({ places, visiting, answers, towns, lost, live, stale, ha
       {shown.map(place)}
       {shown.length > 0 && (
         <footer>
-          <p>{shown.some((p) => !covered(p.code)) && `Local weather warnings are read for the US and Canada only. `}Not a warning service. Follow your local authorities.</p>
+          <p>{shown.some((p) => covered(p.code)) && "Watches and advisories aren't read, only warnings. "}{shown.some((p) => !covered(p.code)) && "Local weather warnings are read for the US and Canada only. "}Not a warning service. Follow your local authorities.</p>
           <p>Follow this place opens a feed for {shown.length > 1 ? "its country, state or province" : `all of ${regionName(shown[0].code)}`}. Paste its address into any feed reader.</p>
           <p>If this is useful, <a href="https://fortunexbt.com/support">buy me a coffee</a>.</p>
         </footer>
