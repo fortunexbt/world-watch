@@ -2,7 +2,7 @@ import { previewDestination } from "./preview-url.js";
 import { siteServiceHeaders } from "../shared/transport.js";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { parse } from "dotenv";
+import { parseEnv as parse } from "node:util";
 import { Readable } from "node:stream";
 const local = parse(await readFile(".dev.vars", "utf8"));
 const sites = await readFile(".runtime/sites-service.env", "utf8")
