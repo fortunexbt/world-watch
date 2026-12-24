@@ -25,7 +25,7 @@ Suggested accountable lanes: **Product**, **Sources/Rights**, **Inference/Qualit
 - [ ] **A01 · P0 · Runtime:** Audit `src/collector/remote.ts` and `deploy/collector.wrangler.jsonc` pause behavior. Accept when explicit pause returns before any source/API request and the tracked configuration has no active schedule.
 - [ ] **A02 · P0 · Runtime:** Review `src/worker/cli.ts` and `src/worker/supervisor.ts` onboarding paths. Accept when install, documentation and containers cannot silently start a model or a competing supervisor.
 - [ ] **A03 · P0 · Security:** Review `.gitignore`, `scripts/build-sites.mjs` and Git history for private hosting/configuration/runtime artefacts. Accept when a fresh public clone contains no credentials, personal endpoints or private operational receipts.
-- [ ] **A04 · P0 · Maintainer:** Decide application code rights in `package.json` and a root licence file. Accept when public availability and actual reuse permissions agree; data licences remain separately attributed.
+- [x] **A04 · P0 · Maintainer:** Decide application code rights in `package.json` and a root licence file. Accept when public availability and actual reuse permissions agree; data licences remain separately attributed.
 - [ ] **A05 · P0 · Documentation:** Reconcile `README.md`, `docs/HANDOFF.md` and `docs/paused.md`. Accept when a new team can distinguish the paused repository, retained external resources and unshipped changes without private account access.
 - [ ] **A06 · P0 · Runtime:** Remove production identifiers from `wrangler.jsonc`, `deploy/collector.wrangler.jsonc` and packaging defaults. Accept when clone-local commands cannot accidentally target a previous owner's storage or host.
 - [ ] **A07 · P1 · Maintainer:** Define private operator configuration for `src/sites-entry.ts` and `scripts/build-sites.mjs`. Accept when public builds do not require a tracked personal hosting manifest and missing configuration fails clearly.
@@ -258,7 +258,6 @@ Suggested accountable lanes: **Product**, **Sources/Rights**, **Inference/Qualit
 
 - Is the first accepted audience a local civilian/travel reader, an analyst following selected cities, or another defined user? Which questions are outside scope?
 - Which lawful original sources add novel public-activity information in the first target places? Who owns obtaining approvals and assessing redistribution?
-- Which code licence should a public repository carry? Public hosting alone is not a licence grant.
 - Is the current Worker/D1 architecture worth keeping after a measured workload, or do spatial/query/recovery needs justify a different host/database?
 - What budget is the owner actually willing to allocate, what reserves protect other work, and when should the product choose silence instead of another model call?
 - Should an always-on separately authenticated inference host be supported now, later, or not at all? No subscription credential transfer is implied.
