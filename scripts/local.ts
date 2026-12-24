@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
-import { askLocal, chosen, findModel } from "../src/local/model.js";
+import { askLocal, chosen, findModel, shown } from "../src/local/model.js";
 import { localServer } from "../src/local/server.js";
 import { unpackZones } from "../src/planet/data.js";
 import { People } from "../src/planet/engine/people.js";
@@ -22,5 +22,5 @@ const server = localServer({
 server.on("error", (e: NodeJS.ErrnoException) => { console.error(e.code === "EADDRINUSE" ? `Port ${port} is taken. Try PORT=${port + 1} npm run local.` : e.message); process.exit(1); });
 server.listen(port, "127.0.0.1", async () => {
   const m = await findModel(set);
-  console.log(`World Watch is at http://127.0.0.1:${port}\n${m ? `Model: ${m.name} at ${m.url}` : "No model found, so the brief comes from the agencies' fields. Start one and it will be picked up."}\nCtrl-C stops it.`);
+  console.log(`World Watch is at http://127.0.0.1:${port}\n${m ? `Model: ${shown(m.name)} at ${m.url}` : "No model found, so the brief comes from the agencies' fields. Start one and it will be picked up."}\nCtrl-C stops it.`);
 });
