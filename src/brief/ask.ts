@@ -13,20 +13,20 @@ const openai = (reply: any) => ({ input: reply.usage?.prompt_tokens ?? 0, output
 
 /** The two hosted models, in order: the first writes, the second gets one try. Each is used only when its key is set. */
 export const MODELS: Record<string, { env: string; post: (key: string, input: string) => Post }> = {
-  "anthropic/claude-haiku-5.5": {
-    env: "ANTHROPIC_API_KEY",
-    post: (key, input) => ({
-      url: "https://api.anthropic.com/v1/messages", headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: { model: "claude-haiku-5-5", thinking: { type: "disabled" }, max_tokens: MOST_OUTPUT, system: PROMPT, messages: [{ role: "user", content: input }], output_config: { format: { type: "json_schema", schema: SCHEMA } } },
-      said: (r) => r.content.find((b: any) => b.type === "text").text, used: (r) => ({ input: r.usage?.input_tokens ?? 0, output: r.usage?.output_tokens ?? 0 }),
-    }),
-  },
   "openai/gpt-6-luna": {
     env: "OPENAI_API_KEY",
     post: (key, input) => ({
       url: "https://api.openai.com/v1/chat/completions", headers: { authorization: `Bearer ${key}` },
       body: { model: "gpt-6-luna", reasoning_effort: "none", max_completion_tokens: MOST_OUTPUT, store: false, messages: [{ role: "system", content: PROMPT }, { role: "user", content: input }], response_format: { type: "json_schema", json_schema: { name: "brief", strict: true, schema: SCHEMA } } },
       said: (r) => r.choices[0].message.content, used: openai,
+    }),
+  },
+  "anthropic/claude-haiku-5.5": {
+    env: "ANTHROPIC_API_KEY",
+    post: (key, input) => ({
+      url: "https://api.anthropic.com/v1/messages", headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
+      body: { model: "claude-haiku-5-5", thinking: { type: "disabled" }, max_tokens: MOST_OUTPUT, system: PROMPT, messages: [{ role: "user", content: input }], output_config: { format: { type: "json_schema", schema: SCHEMA } } },
+      said: (r) => r.content.find((b: any) => b.type === "text").text, used: (r) => ({ input: r.usage?.input_tokens ?? 0, output: r.usage?.output_tokens ?? 0 }),
     }),
   },
 };

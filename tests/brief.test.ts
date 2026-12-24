@@ -29,7 +29,7 @@ const run = (reply: Reply | (() => Promise<Reply>), extra: Partial<Parameters<ty
 
 test("a sentence that matches its record is published with a link to it", async () => {
   const b = await run(says({ text: GOOD, records: [ID] }));
-  assert.equal(b.by, "anthropic/claude-haiku-5.5");
+  assert.equal(b.by, "openai/gpt-6-luna");
   assert.deepEqual(b.lines, [{ text: GOOD, records: [{ id: ID, issuer: "USGS", url: "https://earthquake.usgs.gov/earthquakes/eventpage/us7000aaaa" }] }]);
 });
 test("an invented id, a wrong number, a wrong place and a wrong date are each dropped", async () => {
@@ -106,8 +106,8 @@ test("the second model gets one try when the first errors, times out or has ever
   for (const first of [async () => { throw Error("gateway answered 500"); }, async () => { throw new DOMException("timed out", "TimeoutError"); }, async () => bad] as (() => Promise<Reply>)[]) {
     const asked: string[] = [];
     const b = await run(bad, { ask: async (model) => { asked.push(model); return asked.length === 1 ? first() : says({ text: GOOD, records: [ID] }); } });
-    assert.deepEqual(asked, ["anthropic/claude-haiku-5.5", "openai/gpt-6-luna"]);
-    assert.equal(b.by, "openai/gpt-6-luna");
+    assert.deepEqual(asked, ["openai/gpt-6-luna", "anthropic/claude-haiku-5.5"]);
+    assert.equal(b.by, "anthropic/claude-haiku-5.5");
   }
 });
 test("with both models down the last good brief stands for six hours under its own time, then the fields do", async () => {
@@ -117,7 +117,7 @@ test("with both models down the last good brief stands for six hours under its o
   await run(says({ text: GOOD, records: [ID] }), { store });
   const old = await run(down, { store, now: NOW + 5 * 36e5, get: later });
   assert.equal(calls, 2);
-  assert.deepEqual([old.by, old.time, old.lines[0].text], ["anthropic/claude-haiku-5.5", NOW, GOOD]);
+  assert.deepEqual([old.by, old.time, old.lines[0].text], ["openai/gpt-6-luna", NOW, GOOD]);
   await run(down, { store, now: NOW + 5.5 * 36e5, get: later });
   assert.equal(calls, 2, "a failure is not retried within three hours");
   const none = await run(down, { store, now: NOW + 8.5 * 36e5, get: later });
@@ -170,7 +170,7 @@ test("two visitors at once spend once, and a store that can't count stops every 
   const slow = async () => { calls++; await new Promise((r) => setTimeout(r, 20)); return says({ text: GOOD, records: [ID] }); };
   const both = await Promise.all([run(slow, { store }), run(slow, { store })]);
   assert.equal(calls, 1);
-  assert.deepEqual(both.map((b) => b.by).sort(), [null, "anthropic/claude-haiku-5.5"].sort());
+  assert.deepEqual(both.map((b) => b.by).sort(), [null, "openai/gpt-6-luna"].sort());
   const never = async (): Promise<Reply> => assert.fail("asked");
   assert.equal((await run(never, { store: { read: async () => { throw Error("down"); }, write: async () => null } })).by, null);
   assert.equal((await run(never, { store: { read: async () => ({ kept: null, tag: null }), write: async () => { throw Error("down"); } } })).by, null);

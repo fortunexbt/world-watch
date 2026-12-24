@@ -61,9 +61,11 @@ try {
       await status(page, /GDACS did not answer; its last reports stay up\./);
       assert.equal(await page.locator(".brief").count(), 0, "a brief with a bad link is not shown");
       await feeds(page, FEEDS.map(([name]) => name));
+      await page.route(/\/api\/brief$/, (r) => r.fulfill({ status: 500, body: "" }));
       await page.goto(`${base}?hours=168`);
       await status(page, /No feed answered\. This is the copy from \d+ \w+ \d{4}/);
       assert.ok((await page.locator(".wire ol li").count()) > 5, "the dated copy still lists events");
+      assert.equal(await page.locator(".brief").count(), 0, "a brief that fails leaves the rest of the page");
       await shot("down");
 
       const funnel = page.locator(".funnel");

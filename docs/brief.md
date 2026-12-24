@@ -51,19 +51,18 @@ The CLI asks for each value, so it stays out of your shell history. Either key a
 
 ## Choosing the model
 
-The first model should be the one that gets the fewest wrong sentences past the check, then the one with the fewest dropped, then the faster. Only one side of that comparison has been run. Claude Haiku 5.5 goes first because it's the one that was measured, and GPT-6 Luna is used as the second try once `OPENAI_API_KEY` is set.
+GPT-6 Luna writes first and Claude Haiku 5.5 is the second try. On 23 December 2026 both got the same 6 real inputs, and every sentence was read against its records:
 
-On 23 December 2026 Haiku wrote from 20 real inputs, and every sentence was read against its records:
+| | GPT-6 Luna | Claude Haiku 5.5 |
+|---|---|---|
+| Sentences written | 11 | 22 |
+| Dropped by the check | 0 | 12 |
+| Passed | 11 | 10 |
+| Passed but wrong | 1 | 1 |
+| Median time | 1.4 s (0.8 to 3.1) | 1.3 s (1.1 to 2.2) |
+| Tokens per call, in and out | 461 and 132 | 879 and 268 |
+| Cost per call at list price | $0.00011 | $0.00022 |
 
-| | Claude Haiku 5.5 |
-|---|---|
-| Sentences written | 75 |
-| Passed the check | 58 |
-| Dropped | 17 (15 told an event twice, 2 began with a number word) |
-| Passed but wrong | 9 |
-| Median time | 1.6 s, slowest 2.2 s |
-| Cost at list price | $0.0056 for 20 calls |
+Six inputs is a small sample. The rule was fewest wrong sentences past the check, then fewest dropped, then speed, and dropped sentences decided it. Haiku told one event across several sentences, so the count of people shaken was usually lost. None of its dropped sentences contradicted a record.
 
-All 9 wrong ones copied their record faithfully. The records were at fault: for an event with US and Canadian warnings they gave the American start time and count as the whole event's. That is corrected. Checking the same 75 sentences against corrected records drops those 9 and keeps the other 49. The model hasn't been asked again with the corrected records.
-
-None of the 17 dropped sentences contradicted its records. The cost is that a quiet day's brief can lose the count of people shaken when the model puts it in a second sentence.
+Haiku also wrote from 14 more inputs. Across all 20 it wrote 75 sentences, 58 passed and 9 of those were wrong. All of those, and Luna's one, copied their record faithfully. The records were at fault: for an event with US and Canadian warnings they gave the American start time and count as the whole event's. That is corrected, and Haiku's 75 sentences checked against corrected records lose those 9 and keep the other 49. Each model then wrote 4 sentences from that evening's corrected records, and all 8 were right.
