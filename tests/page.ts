@@ -61,6 +61,8 @@ try {
 
       // A first visit, untouched and with motion on: the page opens by replaying an earthquake, and the brief has to be there anyway.
       const fresh = await (await browser.newContext(options)).newPage();
+      // With motion on, software WebGL repaints without pause and starves the page. This visit is about the text, so nothing is drawn.
+      await fresh.addInitScript(() => { const gl = WebGL2RenderingContext.prototype; gl.drawArrays = gl.drawElements = gl.drawArraysInstanced = gl.drawElementsInstanced = () => {}; });
       await feeds(fresh, []);
       await fresh.route(/\/api\/brief$/, (r) => r.fulfill({ json: said }));
       await fresh.goto(base);
