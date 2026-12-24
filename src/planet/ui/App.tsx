@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { packed, plain, unpackEmbers, unpackLights, unpackMap } from "../data";
 import { readQuake } from "../engine/extras";
 import type { Brief as Words } from "../engine/brief";
@@ -16,6 +16,8 @@ import { Drum } from "./Drum";
 import { FIRST, Slip, stamp, toMinutes, toX } from "./parts";
 
 const SEEN = "world-watch-seen";
+/** Where style.css stacks the page in one column. */
+const NARROW = matchMedia("(max-width: 900px)"), onNarrow = (f: () => void) => { NARROW.addEventListener("change", f); return () => NARROW.removeEventListener("change", f); };
 const readSeen = (): Seen | null => { try { const s = JSON.parse(localStorage.getItem(SEEN) ?? "null"); return s && typeof s.time === "number" && s.items ? s : null; } catch { return null; } };
 const link = () => { const m = /^#([a-z]+:[^@]+)(?:@(.+))?$/.exec(decodeURIComponent(location.hash)); return m ? { id: m[1], at: m[2] ? Date.parse(m[2]) : NaN } : null; };
 
@@ -33,6 +35,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   const [flat, setFlat] = useState(false), [heat, setHeat] = useState(true), [close, setClose] = useState(false), [playing, setPlaying] = useState(false), [more, setMore] = useState(false);
   const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ to: number; files: { satellite: string; detections: number }[] } | null>(null);
   const [brief, setBrief] = useState<Words | null>(null);
+  const narrow = useSyncExternalStore(onNarrow, () => NARROW.matches);
   const [seen] = useState(readSeen), [news, setNews] = useState<Change[]>([]);
   const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), frame = useRef(0), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
   // An event can leave the live feeds while it is open; the page then turns to the one it would have opened on.
@@ -63,7 +66,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
     stop(); setOpen(id); setClose(false); setClockState(null);
     history.replaceState(null, "", `#${encodeURIComponent(id).replace("%3A", ":")}`);
     slip.current?.scrollTo(0, 0);
-    if (matchMedia("(max-width: 900px)").matches) scrollTo({ top: 0, behavior: "smooth" });
+    if (NARROW.matches) scrollTo({ top: 0, behavior: "smooth" });
     if (play && i.hazard === "earthquake" && !stage.current?.still) replay(i, 9);
   }, [incidents, stop, replay]);
 
@@ -172,12 +175,14 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         <p>{live ? "The week, one line a day" : `${stamp(time)}, as published by then`}{!live && <button onClick={() => setClock(null)}>Back to now</button>}</p>
         <Drum incidents={incidents} histories={histories} clock={time} now={now} live={live} focus={incident?.id ?? null} onClock={setClock} onLive={() => setClock(null)} />
       </div>
+      {/* The brief carries its own time, so a replay can run beside it. It steps aside when the reader moves the clock. */}
+      {brief && narrow && <Brief brief={brief} now={now} short aside={!live && !playing} />}
       <div className="paper" ref={slip}>
         {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} playing={playing} onClock={setClock} onReplay={() => (playing ? setClock(null) : replay(incident))} close={close} onNow={() => setClock(null)} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} />}
       </div>
       <nav className="wire" aria-label="Events by consequence">
         <p className="status">{live ? status : "These are the events that had been reported by then, ranked with today's figures."}{down.length > 0 && read.live && live && ` ${down.map((s) => ISSUER[s.source].short).join(" and ")} did not answer; its last reports stay up.`}</p>
-        {brief && live && <Brief brief={brief} now={now} />}
+        {brief && !narrow && (live || playing) && <Brief brief={brief} now={now} />}
         {seen && news.length > 0 && live && (
           <section className="news">
             <h2>Since you last looked, {since(now - seen.time)} ago</h2>

@@ -52,8 +52,31 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll");
       await shot("live");
 
+      if (size === "phone") {
+        assert.match(await page.locator(".brief").innerText(), /GPT-6 Luna, a small model, wrote this 2 h ago/, "the writer is named before anything is opened");
+        await page.locator(".brief button").click();
+      }
       assert.match(await page.locator(".brief").innerText(), /struck <b>Turkey<\/b> on 19 December\. USGS\s?GDACS\s+GPT-6 Luna, a small model, wrote this 2 h ago/, "sentences are plain text");
       assert.equal(await page.locator(".brief a").first().getAttribute("href"), "https://earthquake.usgs.gov/x");
+
+      // A first visit, untouched and with motion on: the page opens by replaying an earthquake, and the brief has to be there anyway.
+      const fresh = await (await browser.newContext(options)).newPage();
+      // With motion on, software WebGL repaints without pause and starves the page. This visit is about the text, so nothing is drawn.
+      await fresh.addInitScript(() => { const gl = WebGL2RenderingContext.prototype; gl.drawArrays = gl.drawElements = gl.drawArraysInstanced = gl.drawElementsInstanced = () => {}; });
+      await feeds(fresh, []);
+      await fresh.route(/\/api\/brief$/, (r) => r.fulfill({ json: said }));
+      await fresh.goto(base);
+      await fresh.locator(".time p", { hasText: "as published by then" }).waitFor({ timeout: 10000 });
+      await fresh.locator(".brief cite a").first().waitFor({ timeout: 5000 });
+      const at = await fresh.evaluate(() => ({ bottom: document.querySelector(".brief")!.getBoundingClientRect().bottom, screen: innerHeight, playing: document.querySelector(".time p")!.textContent!.includes("as published by then") }));
+      assert.ok(at.playing, "the opening replay is still running");
+      assert.ok(at.bottom <= at.screen, `the brief ends at ${at.bottom} on a screen of ${at.screen}`);
+      await fresh.locator(".drum").focus();
+      await fresh.keyboard.press("ArrowLeft");
+      await fresh.locator(".brief").waitFor({ state: "hidden", timeout: 5000 });
+      await fresh.locator(".time button", { hasText: "Back to now" }).click();
+      await fresh.locator(".brief").waitFor({ timeout: 5000 });
+      await fresh.context().close();
 
       await feeds(page, ["GDACS"]);
       await brief({ ...said, by: null, lines: [{ text: "Magnitude 5.8, Turkey.", records: [{ id: "x", issuer: "USGS", url: "javascript:alert(1)" }] }] });
