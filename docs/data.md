@@ -1,6 +1,6 @@
 # Data behind the globe
 
-Everything the front page draws comes from these publishers. The live feeds are read in the browser from the issuer's own address. The files in `public/data/` were built by the scripts named here, from downloads made on 23 December 2026.
+Everything the front page draws comes from these publishers. The event feeds are read in the browser from the issuer's own address. The files in `public/data/` were built by the scripts named here, from downloads made on 23 December 2026.
 
 ## Read live, every five minutes
 
@@ -11,7 +11,35 @@ Everything the front page draws comes from these publishers. The live feeds are 
 | US National Weather Service warnings in force | `api.weather.gov` | US public domain. |
 | Environment and Climate Change Canada warnings in force | `api.weather.gc.ca` | ECCC Data Services End-use Licence. |
 
-All four send `Access-Control-Allow-Origin: *`, which is why the page needs no server. `public/data/snapshot.json` is a dated copy of the same four feeds. The page draws it at once, says how old it is, and replaces it when the live feeds answer. Take a new one with `npm run snapshot`.
+All four send `Access-Control-Allow-Origin: *`, which is why events need no server. `public/data/snapshot.json` is a dated copy of the same four feeds. The page draws it at once, says how old it is, and replaces it when the live feeds answer. Take a new one with `npm run snapshot`.
+
+## The present, as layers
+
+These show the world now and keep no history. They fade out when the clock leaves the present, and each says how old it is under **Layers**.
+
+| Layer | Address | Read | Terms |
+| --- | --- | --- | --- |
+| Clouds: world infrared mosaic, one picture every three hours | `view.eumetsat.int`, layer `mumi:worldcloudmap_ir108` | in the browser, every 30 minutes | CC BY 4.0, EUMETSAT |
+| Lightning, 65 west to 65 east: flash area, five-minute frames | `view.eumetsat.int`, layer `mtg_fd:li_afa` | in the browser, every 5 minutes | CC BY 4.0, EUMETSAT |
+| Lightning elsewhere: strike density | `nowcoast.noaa.gov`, layer `ldn_lightning_strike_density` | in the browser, every 5 minutes | US government. Credit NOAA nowCOAST. |
+| Aurora: OVATION forecast | `services.swpc.noaa.gov` | in the browser, every 5 minutes | US public domain |
+| Satellites: elements of the 155 or so brightest | `celestrak.org`, group `visual` | through `api/live`, every 125 minutes | Free to use. CelesTrak asks for one download per update. |
+| Aircraft registered to armed forces and governments | `api.adsb.lol/v2/mil` | through `api/live`, every 4 minutes | ODbL 1.0, adsb.lol |
+| Ships off Norway | `kystdatahuset.kystverket.no` | through `api/live`, every 10 minutes | NLOD 2.0, Kystverket |
+| Ships off Finland | `meri.digitraffic.fi` | through `api/live`, every 10 minutes | CC BY 4.0, Fintraffic / digitraffic.fi |
+| Volcanic ash areas | `aviationweather.gov`, international SIGMETs | through `api/live`, every 10 minutes | US public domain |
+| Rocket launches of the next two weeks | `ll.thespacedevs.com` | through `api/live`, every 30 minutes | Free without a key, 15 requests an hour. Credit The Space Devs. |
+
+`api/live` exists because those services don't allow a browser on another site, or limit how often they may be asked. It reads each one once for all visitors, takes no input beyond the layer's name, and keeps the last good answer under its own time when a source is down. A static copy of the page without that function shows the browser layers and says the others did not answer. `npm run local` serves them too.
+
+What each layer can't show:
+
+- **Clouds.** Infrared shows cold things. High cloud stands out, low cloud and fog don't. Cold ground is taken out by comparing each point with the usual brightness of its latitude, so thin cloud over snow is lost.
+- **Lightning.** Nobody publishes open data from 65 to 110 east, so India and central Asia are blank. A flicker is a place with flashes in that frame. When it flickers is decoration.
+- **Satellites.** Positions come from a Kepler orbit with the Earth's bulge and drag, worked out in the page. For the ISS on 24 December 2026 it was within 12 km of the position wheretheiss.at published. The error grows with the age of the elements.
+- **Aircraft.** Only those that broadcast and that a volunteer's receiver heard, so Europe and the United States are over-represented and most military flights are missing. Between readings they are carried along their last heading for at most ten minutes.
+- **Ships.** Norway and Finland are the two coasts with open live data. Only cargo ships, tankers and passenger ships are kept. Names and numbers are dropped before anything reaches the page, because small boats are people's whereabouts.
+- **Launches.** Dates slip. Hovering says when one isn't confirmed.
 
 ## Built files
 

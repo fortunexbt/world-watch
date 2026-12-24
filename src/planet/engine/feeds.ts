@@ -161,7 +161,7 @@ type Fetch = (url: string) => Promise<any>;
 const json: Fetch = async (url) => {
   const r = await fetch(url, { signal: AbortSignal.timeout(45000), headers: { accept: "application/geo+json, application/json" } });
   if (!r.ok) throw Error(`answered ${r.status}`);
-  return r.json();
+  return r.status === 204 ? null : r.json();
 };
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 const GDACS = "https://www.gdacs.org/gdacsapi/api/events/geteventlist/";
@@ -173,8 +173,10 @@ export const FEEDS: Record<Report["source"], (now: number, get: Fetch) => Promis
     const pages = async (list: string) => {
       const out: any[] = [];
       // The search returns at most 100 events a page and does not say how many there are.
+      // After a full last page, the next one is an empty 204.
       for (let page = 1; page <= 5; page++) {
         const data = await get(`${GDACS}SEARCH?eventlist=${list}&${range}&pagenumber=${page}`);
+        if (data === null && page > 1) break;
         out.push(...parseGdacs(data));
         if (data.features.length < 100) break;
       }

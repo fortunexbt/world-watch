@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { type Brief as Words, type Line, isBrief } from "../engine/brief";
 import { since } from "../engine/wire";
 import { stamp } from "./Slip";
@@ -20,21 +19,17 @@ export const Dropped = ({ dropped }: { dropped: { text: string; why: string }[] 
   <details><summary>{dropped.length === 1 ? "1 sentence" : `${dropped.length} sentences`} dropped by the check</summary>{dropped.map((d) => <p key={d.text + d.why}>{d.text || "An empty sentence."} <em>Reason: {d.why}.</em></p>)}</details>
 );
 
-/** `short` starts with the first line, where the brief shares a phone's first screen. `aside` hides it and keeps its room, so nothing moves under a finger. */
-export function Brief({ brief, now, short = false, aside = false }: { brief: Words; now: number; short?: boolean; aside?: boolean }) {
-  const [all, setAll] = useState(false), few = short && !all, age = since(Math.max(0, now - brief.time)), who = brief.by && (WRITERS[brief.by] ?? brief.by);
+export function Brief({ brief, now }: { brief: Words; now: number }) {
+  const age = since(Math.max(0, now - brief.time)), who = brief.by && (WRITERS[brief.by] ?? brief.by);
   return (
-    <section className={aside ? "brief aside" : "brief"}>
-      <h2>The brief</h2>
-      <Lines lines={few ? brief.lines.slice(0, 1) : brief.lines} />
+    <section className="brief">
+      <Lines lines={brief.lines} />
       <p className="how">
-        {few
-          ? <>{who ? `${who}, ${brief.local ? "running on this computer" : "a small model"}, wrote this ${age} ago.` : `From the agencies' own fields, ${age} ago.`} <button onClick={() => setAll(true)}>{brief.lines.length > 1 ? `Show all ${brief.lines.length} lines` : "How it was checked"}</button></>
-          : who
-            ? `${who}, ${brief.local ? "running on this computer" : "a small model"}, wrote this ${age} ago, ${stamp(brief.time)}. Code checked that the records it cites exist, and that each number, place and date is in them. Nothing else was checked.`
-            : `Put together from the agencies' own fields ${age} ago, ${stamp(brief.time)}. No model wrote it.`}
+        {who
+          ? `${who}, ${brief.local ? "running on this computer" : "a small model"}, wrote this ${age} ago, ${stamp(brief.time)}. Code checked that the records it cites exist, and that each number, place and date is in them. Nothing else was checked.`
+          : `Put together from the agencies' own fields ${age} ago, ${stamp(brief.time)}. No model wrote it.`}
       </p>
-      {!few && brief.local && <Dropped dropped={brief.local.dropped} />}
+      {brief.local && <Dropped dropped={brief.local.dropped} />}
     </section>
   );
 }

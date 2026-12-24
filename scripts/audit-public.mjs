@@ -15,6 +15,7 @@ const forbiddenPath =
 const reviewedBinaries = new Set([
   "docs/media/globe.jpg",
   "docs/media/close.jpg",
+  "docs/media/layers.jpg",
   "docs/media/storm.jpg",
   "docs/media/phone.jpg",
   "public/data/embers.bin.gz",

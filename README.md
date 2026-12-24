@@ -1,6 +1,6 @@
 # World Watch
 
-![The globe at night with an earthquake's waves spreading from eastern Turkey, and a yellow sheet showing how its magnitude changed](docs/media/globe.jpg)
+![The globe at night with clouds, the aurora, satellites and their trails, ships along Norway, and a yellow sheet for an earthquake in Turkey](docs/media/globe.jpg)
 
 World Watch shows what is happening to the planet right now, and how far to trust each number at its age.
 
@@ -8,7 +8,7 @@ The first magnitude for an earthquake comes out within minutes. Then it moves. D
 
 ## Try it
 
-You need Node.js 24 and npm. It needs no server, key or account.
+You need Node.js 24 and npm. It needs no key or account.
 
 ```sh
 npm ci
@@ -23,28 +23,31 @@ Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says 
 - Reads USGS, GDACS, the US National Weather Service and Environment and Climate Change Canada in the browser, every five minutes, straight from the issuer.
 - Joins reports of the same event. A USGS earthquake and its GDACS twin become one entry, touching US and Canadian warnings become one storm, aftershocks fold into the main shock. The sheet names each source, links its record and says where the accounts differ.
 - Ranks by consequence. It counts the people in reach on a world population grid, weights them by how hard they are hit, and adds the issuer's alert step. The sum is printed on every sheet.
-- Draws the week as a drum record, one line per UTC day, the way a seismograph does. Drag it and the clock follows.
+- Draws the week as one seismograph line. Drag it and the clock follows.
 - Shows a cyclone's forecast track with a ring at each day: where nine in ten past storms ended up at that lead time.
+- Shows the present around them: clouds, lightning, the aurora, 155 satellites, military aircraft, ships off Norway and Finland, volcanic ash and coming rocket launches. Each can be turned off, and says how old it is and what it misses. They fade out when the clock goes back.
 - Tells you what changed since you last looked, including corrections and events that were withdrawn. That note stays in your browser.
 
 ![The same earthquake close up, with towns, shaking contours and the ring that shows how far epicentres move](docs/media/close.jpg)
 
-![A cyclone standing over the Pacific with its forecast track](docs/media/storm.jpg)
+![A cyclone over French Polynesia with its forecast track, on top of the cloud a satellite saw there](docs/media/storm.jpg)
+
+![The list of layers, each with its source, its age and a switch](docs/media/layers.jpg)
 
 <img src="docs/media/phone.jpg" alt="The page on a phone: the globe on top, the sheet below it" width="300">
 
-Every warm light is 50,000 people. Nothing else on the globe is warm except satellite heat detections.
+Every warm light is 50,000 people. Nothing else on the globe is warm except satellite heat detections. Teal is ships, green is the aurora.
 
 ## How well it works
 
 | Question | Result |
 | --- | --- |
-| Does the replay end at the value in the catalogue? | Yes for all 2,410 earthquakes |
+| Do the stored revisions end at the value in the catalogue? | Yes for all 2,410 earthquakes |
 | Do nine in ten numbers end inside the range? | 93.4% of 3,253 readings from 851 earthquakes the tables never saw |
 | Are GDACS and USGS earthquakes joined correctly without GDACS's own pointer? | 883 of 884 joins right, 3 of 886 missed |
 | Are the waves in the right place? | Within 0.023 s of ObsPy TauP over 168 arrivals |
 
-The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be replayed. PAGER is mostly green, so the figures for red alerts rest on a handful of events. This isn't a warning service.
+The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be shown as they were. PAGER is mostly green, so the figures for red alerts rest on a handful of events. This isn't a warning service.
 
 [Data, licences and methods](docs/data.md) has every source with its licence and hash.
 
@@ -111,3 +114,5 @@ The application code is [MIT](LICENSE), copyright fortunexbt. The data, map and 
 | `public/fonts/` | Schibsted Grotesk | [SIL Open Font License 1.1](public/fonts/OFL.txt) |
 
 `public/data/snapshot.json`, the files in `tests/fixtures/` and `public/data/trust.json` mix the four live feeds, so each part keeps its issuer's terms. `research/world-atlas/` lists addresses of publishers, mostly Wikidata records (CC0) read through [Media Directory](https://media.datainfo.ai/en/about/), whose own field `catalog_website_status` has no stated licence. The list grants no right to what the publishers put out. Downloads, dates and hashes are in [docs/data.md](docs/data.md).
+
+If World Watch is useful to you, you can [support this project](https://fortunexbt.com/support).

@@ -45,7 +45,7 @@ void main() {
   fragment: `#version 300 es
 precision highp float;
 in vec2 vAt; in float vFacing; out vec4 colour;
-uniform sampler2D uLand; uniform sampler2D uWarned; uniform vec3 uSun; uniform float uTime; uniform float uMorph; uniform float uZoom; uniform float uWarnFocus;
+uniform sampler2D uLand; uniform sampler2D uWarned; uniform sampler2D uClouds; uniform sampler2D uAurora; uniform vec2 uSky; uniform vec3 uSun; uniform float uTime; uniform float uMorph; uniform float uZoom; uniform float uWarnFocus;
 uniform float uShaken[5];
 ${WAVE}
 const float PI = 3.141592653589793;
@@ -70,6 +70,21 @@ void main() {
   }
   vec2 w = waves(d);
   c += vec3(.42, .62, 1.) * w.x * .34 + vec3(.80, .90, 1.) * w.y * .5;
+
+  // uSky: how much of the clouds and of the aurora to show. Clouds dim the ground as well as whitening it.
+  if (uSky.x > .003) {
+    float top = texture(uClouds, uv).r, cloud = smoothstep(.03, .70, top) * uSky.x;
+    c = mix(c, mix(vec3(.25, .29, .44), vec3(.50, .56, .74), day) * (.55 + .75 * top) * (.45 + .55 * facing), cloud * .8);
+  }
+  if (uSky.y > .003) {
+    float chance = texture(uAurora, uv).r;
+    if (chance > .02) {
+      // Soft curtains: two slow waves bend a fine grain, so no stripe runs on unbroken.
+      float bend = sin(vAt.y * 9. + vAt.x * 5. + uTime * .13) * 1.7 + sin(vAt.y * 23. - vAt.x * 8. - uTime * .09) * .8;
+      float ray = .62 + .20 * sin(vAt.x * 41. + bend * 2.) + .12 * sin(vAt.x * 97. - bend * 3. + uTime * .4) + .10 * sin(vAt.x * 13. + vAt.y * 17. - uTime * .17);
+      c += mix(vec3(.05, .62, .38), vec3(.30, .95, .62), chance) * pow(chance, 1.15) * ray * (1. - .7 * day) * uSky.y;
+    }
+  }
 
   // Warnings are weather patterns in screen space, so they read as rain or snow at every zoom.
   vec4 warned = texture(uWarned, uv);
@@ -116,7 +131,8 @@ void main() {
   if (a.z <= 0. || b.z <= 0. || abs(la - lb) > PI || len < 1e-4) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec2 normal = vec2(-along.y, along.x) / len;
   vec2 p = mix(a.xy, b.xy, end) + normal * side * (uWidth + 1.) * .5;
-  vInk.a *= mix(smoothstep(0., .12, mix(a.z, b.z, end)), 1., uMorph);
+  // A line well above the ground carries on past the edge of the disc.
+  vInk.a *= max(aHeight.x, aHeight.y) > .02 ? 1. : mix(smoothstep(0., .12, mix(a.z, b.z, end)), 1., uMorph);
   gl_Position = vec4(p / uScreen * 2., 0., 1.);
 }`,
   fragment: `#version 300 es
@@ -175,6 +191,65 @@ void main() {
   fragment: `#version 300 es
 precision highp float; in vec3 vInk; out vec4 colour;
 void main() { float r = length(gl_PointCoord - .5) * 2.; colour = vec4(vInk * (smoothstep(1., 0., r) * .5 + smoothstep(.45, .1, r) * .7), 0.); }`,
+};
+
+/** Lightning: each point sits dark and flashes now and then, at its own moment. */
+export const sparks = {
+  vertex: `#version 300 es
+${PROJECT}
+in vec2 aAt; in float aPower; out vec3 vInk; uniform float uDpr; uniform float uTime; uniform float uAlpha;
+void main() {
+  vec3 p = place(relative(aAt.x), aAt.y, .001);
+  gl_Position = screen(p);
+  if (p.z < 0.) return;
+  float seed = fract(sin(dot(aAt, vec2(127.1, 311.7))) * 43758.5);
+  float beat = fract(uTime * (.10 + .16 * seed) * (.6 + aPower) + seed);
+  float flash = exp(-beat * 26.) + .6 * exp(-abs(beat - .07) * 60.);
+  vInk = vec3(.74, .78, 1.) * (.16 + 1.5 * flash) * aPower * uAlpha * mix(smoothstep(0., .25, p.z), 1., uMorph);
+  gl_PointSize = uDpr * (2.4 + 7. * flash * aPower) * clamp(uRadius / 420., .8, 2.2);
+}`,
+  fragment: `#version 300 es
+precision highp float; in vec3 vInk; out vec4 colour;
+void main() { float r = length(gl_PointCoord - .5) * 2.; colour = vec4(vInk * (smoothstep(1., 0., r) * .45 + smoothstep(.4, .05, r) * .8), 0.); }`,
+};
+
+/** Satellites, aircraft and ships: small signs that point where the thing is going. */
+export const movers = {
+  vertex: `#version 300 es
+${PROJECT}
+in vec2 aAt; in vec3 aMove; in float aKind; out vec4 vInk; out vec2 vTurn; flat out float vKind; uniform float uDpr; uniform float uAlpha;
+// aMove: height in Earth radii, heading in radians, 1 when there is a heading. aKind: 0 satellite, 1 aircraft, 2 ship
+void main() {
+  vec3 p = place(relative(aAt.x), aAt.y, aMove.x);
+  gl_Position = screen(p);
+  if (p.z < 0.) return;
+  float d = .004, lat = asin(sin(aAt.y) * cos(d) + cos(aAt.y) * sin(d) * cos(aMove.y)), lon = aAt.x + atan(sin(aMove.y) * sin(d) * cos(aAt.y), cos(d) - sin(aAt.y) * sin(lat));
+  vec2 along = place(relative(lon), lat, aMove.x).xy - p.xy;
+  vTurn = aMove.z > .5 && length(along) > 1e-5 ? normalize(along) : vec2(0.);
+  vKind = aKind;
+  float near = clamp((uRadius - 420.) / 5000., 0., 1.);
+  vec3 ink = aKind < .5 ? vec3(.86, .93, 1.) : aKind < 1.5 ? vec3(1., 1., 1.) : vec3(.36, .86, .84);
+  float limb = aMove.x > .02 ? 1. : mix(smoothstep(0., .25, p.z), 1., uMorph);
+  // Ships crowd one coast, so from afar each gives little and together they draw it.
+  vInk = vec4(ink * (aKind > 1.5 ? mix(.34, .95, near) : 1.) * limb * uAlpha, 0.);
+  gl_PointSize = uDpr * (aKind < .5 ? 7. : aKind < 1.5 ? mix(13., 20., near) : mix(3., 15., near));
+}`,
+  fragment: `#version 300 es
+precision highp float; in vec4 vInk; in vec2 vTurn; flat in float vKind; out vec4 colour;
+void main() {
+  vec2 q = (gl_PointCoord - .5) * 2.; q.y = -q.y;
+  float r = length(q), a;
+  if (vKind < .5) a = smoothstep(.42, .16, r) + .35 * smoothstep(1., .1, r);
+  else if (dot(vTurn, vTurn) < .5) a = smoothstep(.5, .3, r);
+  else {
+    vec2 s = vec2(dot(q, vec2(vTurn.y, -vTurn.x)), dot(q, vTurn));
+    // A dart for aircraft, a hull for ships.
+    float edge = vKind < 1.5 ? abs(s.x) - (.86 - s.y) * .42 : abs(s.x) - .34 * smoothstep(.95, .2, s.y);
+    float tail = vKind < 1.5 ? (-.62 + .38 * (1. - abs(s.x))) - s.y : -.85 - s.y;
+    a = smoothstep(.10, -.04, max(edge, max(tail, s.y - .92)));
+  }
+  colour = vec4(vInk.rgb * a, 0.);
+}`,
 };
 
 /** Quakes and other point events: a soft lamp whose size is the ground it affects. */

@@ -3,6 +3,7 @@ import { type IncomingMessage, type ServerResponse, createServer } from "node:ht
 import path from "node:path";
 import { reason } from "../brief/ask.js";
 import { type Ground, type Kept, type Reply, type Store, type World, readWorld, writeBrief, written } from "../brief/make.js";
+import { type Shelf, isPart, readPart } from "../live/parts.js";
 import { ASKS, type Brief, type Dropped, type Fact, type Line, PROMPT, check, facts, pastFact, plainLines } from "../planet/engine/brief.js";
 import { type Model, shown } from "./model.js";
 
@@ -23,6 +24,8 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
   // A local model does one thing at a time.
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(f: () => Promise<T>): Promise<T> => { const next = line.then(f, f); line = next.catch(() => {}); return next; };
+
+  const held = new Map<string, unknown>(), shelf: Shelf = { get: async (k) => held.get(k), set: async (k, v) => held.set(k, v) };
 
   const refresh = () => (working ??= (async () => {
     const now = Date.now();
@@ -73,6 +76,8 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
       else if (Date.now() - readAt > every) void refresh();
       return send(res, 200, { ...(brief ?? { time: Date.now(), by: null, lines: [] }), local: { model: model && shown(model.name), dropped } });
     }
+    const part = /^\/api\/live\/([a-z]+)$/.exec(pathname)?.[1];
+    if (part && isPart(part) && req.method === "GET") { const made = await readPart(part, Date.now(), shelf); return send(res, made ? 200 : 503, made?.reading ?? {}); }
     if (pathname === "/api/ask" && req.method === "POST") {
       // A page elsewhere can't send this type without asking first, and is never told yes.
       if (req.headers["content-type"] !== "application/json" || (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)) return send(res, 403, {});
