@@ -1,3 +1,4 @@
+/** @jsxImportSource ./jsx */
 import { type Brief as Words, type Line, isBrief } from "../engine/brief";
 import { since } from "../engine/wire";
 import { stamp } from "./Slip";

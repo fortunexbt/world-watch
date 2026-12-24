@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+/** @jsxImportSource ./jsx */
 import type { History } from "../engine/history";
 import type { Trust } from "../engine/trust";
 import { ISSUER } from "../engine/types";
@@ -34,7 +34,7 @@ function Records({ i }: { i: Incident }) {
 
 function Quake({ incident, history, trust, clock, now, live, onClock, onNow, onCloser, close, full, onFull }: Props & { history: History; trust: Trust }) {
   const r = incident.reports[0], age = Math.max(0, (now - r.start) / 60000), minutes = live ? age : Math.max(0, (clock - r.start) / 60000);
-  const read = reading(history, minutes), says = trustLines(trust, read), band = likely(trust, read), all = useMemo(() => takes(history), [history]), known = clock;
+  const read = reading(history, minutes), says = trustLines(trust, read), band = likely(trust, read), all = takes(history), known = clock;
   return (
     <>
       <div className="number">

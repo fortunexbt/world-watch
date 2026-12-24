@@ -91,7 +91,7 @@ Tests inject upstream fetches and model calls and start temporary Vite servers. 
 
 ## Front page
 
-- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is React. One clock drives all of it. Nothing may show a value published after the clock without saying that it does.
+- `src/planet/engine/` is pure and tested: feeds, joining, histories, trust tables, travel times, people. `gl/` draws, `stage.ts` owns camera, input and what the clock lights, `ui/` is JSX compiled by our own `ui/jsx/jsx-runtime.ts`, and `ui/App.tsx` holds the state in plain variables. The page, its workers and `api/` import no package (`tests/no-packages.test.ts`); only the console uses React. One clock drives all of it. Nothing may show a value published after the clock without saying that it does.
 - Every sentence about trust comes from `public/data/trust.json`, which `npm run eval:revisions` writes from `eval/revisions/`. Never type a rate by hand. A bucket with under 20 cases says so instead of giving a range.
 - Files in `public/data/` are built by `scripts/data/`; licences and hashes are in `docs/data.md`. Update both together. `npm run snapshot` takes a new dated copy of the feeds.
 - Few words at rest: the globe has the window, with five short events, one small sheet and one timeline. Anything longer opens on request (All events, The brief, About, Details). Don't add text to the resting page. Nothing plays by itself and there is no replay: the clock moves only when somebody drags it.
