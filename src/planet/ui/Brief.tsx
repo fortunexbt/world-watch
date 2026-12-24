@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Brief as Words, isBrief } from "../engine/brief";
+import { type Brief as Words, type Line, isBrief } from "../engine/brief";
 import { since } from "../engine/wire";
 import { stamp } from "./Slip";
 
@@ -10,8 +10,15 @@ export async function readBrief(): Promise<Words | null> {
   const r = await fetch(new URL("api/brief", new URL(import.meta.env.BASE_URL, document.baseURI)));
   if (!r.ok || !r.headers.get("content-type")?.includes("json")) return null;
   const b: unknown = await r.json();
-  return isBrief(b) && b.lines.length ? b : null;
+  return isBrief(b) && (b.lines.length || b.local) ? b : null;
 }
+
+export const Lines = ({ lines }: { lines: Line[] }) => lines.map((l) => (
+  <p key={l.text}>{l.text} <cite>{l.records.filter((r, k, all) => all.findIndex((x) => x.url === r.url) === k).map((r) => <a key={r.id} href={r.url} target="_blank" rel="noreferrer">{r.issuer}</a>)}</cite></p>
+));
+export const Dropped = ({ dropped }: { dropped: { text: string; why: string }[] }) => dropped.length > 0 && (
+  <details><summary>{dropped.length === 1 ? "1 sentence" : `${dropped.length} sentences`} dropped by the check</summary>{dropped.map((d) => <p key={d.text + d.why}>{d.text || "An empty sentence."} <em>Reason: {d.why}.</em></p>)}</details>
+);
 
 /** `short` starts with the first line, where the brief shares a phone's first screen. `aside` hides it and keeps its room, so nothing moves under a finger. */
 export function Brief({ brief, now, short = false, aside = false }: { brief: Words; now: number; short?: boolean; aside?: boolean }) {
@@ -19,16 +26,15 @@ export function Brief({ brief, now, short = false, aside = false }: { brief: Wor
   return (
     <section className={aside ? "brief aside" : "brief"}>
       <h2>The brief</h2>
-      {brief.lines.slice(0, few ? 1 : undefined).map((l) => (
-        <p key={l.text}>{l.text} <cite>{l.records.map((r) => <a key={r.id} href={r.url} target="_blank" rel="noreferrer">{r.issuer}</a>)}</cite></p>
-      ))}
+      <Lines lines={few ? brief.lines.slice(0, 1) : brief.lines} />
       <p className="how">
         {few
-          ? <>{who ? `${who}, a small model, wrote this ${age} ago.` : `From the agencies' own fields, ${age} ago.`} <button onClick={() => setAll(true)}>{brief.lines.length > 1 ? `Show all ${brief.lines.length} lines` : "How it was checked"}</button></>
+          ? <>{who ? `${who}, ${brief.local ? "running on this computer" : "a small model"}, wrote this ${age} ago.` : `From the agencies' own fields, ${age} ago.`} <button onClick={() => setAll(true)}>{brief.lines.length > 1 ? `Show all ${brief.lines.length} lines` : "How it was checked"}</button></>
           : who
-            ? `${who}, a small model, wrote this ${age} ago, ${stamp(brief.time)}. Code checked that the records it cites exist, and that each number, place and date is in them. Nothing else was checked.`
+            ? `${who}, ${brief.local ? "running on this computer" : "a small model"}, wrote this ${age} ago, ${stamp(brief.time)}. Code checked that the records it cites exist, and that each number, place and date is in them. Nothing else was checked.`
             : `Put together from the agencies' own fields ${age} ago, ${stamp(brief.time)}. No model wrote it.`}
       </p>
+      {!few && brief.local && <Dropped dropped={brief.local.dropped} />}
     </section>
   );
 }

@@ -60,6 +60,16 @@ ul, ol { list-style: none; padding: 0; }
 .brief cite a { padding: 6px 0; }
 .brief cite a + a { margin-left: 8px; }
 .brief .how { font-size: 13px; line-height: 1.35; color: var(--dim); }
+.brief details { margin-top: 8px; font-size: 13px; color: var(--dim); }
+.brief details summary { cursor: pointer; min-height: 32px; }
+.brief details p { font-size: 13px; color: var(--dim); }
+.brief em { font-style: normal; display: block; opacity: .85; }
+.ask button { min-height: 44px; margin-right: 16px; color: var(--canary); font-weight: 600; }
+.ask button:disabled { opacity: .5; cursor: default; }
+.ask form { display: flex; gap: 10px; margin-bottom: 8px; }
+.ask form button { margin: 0; }
+.ask input { flex: 1; min-width: 0; min-height: 44px; padding: 0 10px; font: inherit; font-size: 16px; color: var(--pale); background: none; border: 1px solid #4a578f; border-radius: 0; }
+.ask input::placeholder { color: var(--dim); }
 .wire .news { color: var(--pale); }
 .wire .news li button { min-height: 0; padding: 5px 0; }
 .wire .news li button[aria-current="true"] { color: var(--canary); }
