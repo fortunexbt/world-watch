@@ -31,6 +31,14 @@ test("storage is asked as the deployment itself, or with the store's key where o
     assert.equal(sent.length, 0);
   });
 });
+test("a tag marked weak on its way here can still be written back", async () => {
+  await hosted({ ...OWN, answer: () => Response.json(KEPT, { headers: { etag: 'W/"1"' } }) }, async (sent) => {
+    const store = blobStore("x"), { tag } = await store.read();
+    await store.write(KEPT, tag);
+    assert.equal(sent[0].headers.get("accept-encoding"), "identity");
+    assert.equal(sent[1].headers.get("x-if-match"), '"1"');
+  });
+});
 test("a write replaces only the version it read, and a first write only creates", async () => {
   await hosted({ ...OWN, answer: () => Response.json({ etag: '"2"' }) }, async (sent) => {
     assert.equal(await writeBlob("brief/x.json", "{}", '"1"'), '"2"');
