@@ -13,6 +13,11 @@ export interface Line { text: string; records: { id: string; issuer: string; url
 /** `time` is when these words were written, so an old brief always shows its age. `by` is null when no model wrote it. */
 export interface Brief { time: number; by: string | null; lines: Line[] }
 
+/** Whether something read from the network is a brief whose links lead to web pages. */
+export const isBrief = (b: any): b is Brief =>
+  Number.isFinite(b?.time) && (b.by === null || typeof b.by === "string") && Array.isArray(b.lines) &&
+  b.lines.every((l: any) => typeof l?.text === "string" && Array.isArray(l.records) && l.records.every((r: any) => typeof r?.id === "string" && typeof r.issuer === "string" && /^https:\/\//.test(r.url)));
+
 const DAY = 864e5;
 const MOST_EVENTS = 8, MOST_LINES = 4, INPUT_CHARACTERS = 12000;
 const when = (t: number) => `${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })} at ${new Date(t).toISOString().slice(11, 16)} UTC`;

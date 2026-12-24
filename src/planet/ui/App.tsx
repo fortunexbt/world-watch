@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { packed, plain, unpackEmbers, unpackLights, unpackMap } from "../data";
 import { readQuake } from "../engine/extras";
+import type { Brief as Words } from "../engine/brief";
 import type { History } from "../engine/history";
 import { asKnown } from "../engine/history";
 import { type Change, type Seen, changes, remember } from "../engine/since";
@@ -10,6 +11,7 @@ import type { Update } from "../engine/worker";
 import { type Incident, type Snapshot, assess } from "../engine/world";
 import { headline, issuers, reachLine, since, spell } from "../engine/wire";
 import { INK, Stage } from "../stage";
+import { Brief, readBrief } from "./Brief";
 import { Drum } from "./Drum";
 import { FIRST, Slip, stamp, toMinutes, toX } from "./parts";
 
@@ -30,6 +32,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   });
   const [flat, setFlat] = useState(false), [heat, setHeat] = useState(true), [close, setClose] = useState(false), [playing, setPlaying] = useState(false), [more, setMore] = useState(false);
   const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ to: number; files: { satellite: string; detections: number }[] } | null>(null);
+  const [brief, setBrief] = useState<Words | null>(null);
   const [seen] = useState(readSeen), [news, setNews] = useState<Change[]>([]);
   const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), frame = useRef(0), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
   // An event can leave the live feeds while it is open; the page then turns to the one it would have opened on.
@@ -103,6 +106,12 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
     try { localStorage.setItem(SEEN, JSON.stringify(remember(incidents, read.time))); } catch { /* Private windows may refuse; the page then compares with its own copy. */ }
   }, [incidents, read, seen]);
 
+  useEffect(() => {
+    const ask = () => void readBrief().then((b) => b && setBrief(b)).catch(() => {});
+    ask();
+    const again = setInterval(ask, 9e5);
+    return () => clearInterval(again);
+  }, []);
   useEffect(() => { stage.current?.setWorld(incidents, histories); }, [incidents, histories]);
   useEffect(() => { stage.current?.setClock(time); }, [time]);
   useEffect(() => { const s = stage.current; if (s) s.onPick = choose; }, [choose]);
@@ -168,6 +177,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
       </div>
       <nav className="wire" aria-label="Events by consequence">
         <p className="status">{live ? status : "These are the events that had been reported by then, ranked with today's figures."}{down.length > 0 && read.live && live && ` ${down.map((s) => ISSUER[s.source].short).join(" and ")} did not answer; its last reports stay up.`}</p>
+        {brief && live && <Brief brief={brief} now={now} />}
         {seen && news.length > 0 && live && (
           <section className="news">
             <h2>Since you last looked, {since(now - seen.time)} ago</h2>

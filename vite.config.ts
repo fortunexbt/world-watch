@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === "static" ? [{ name: "globe-only", closeBundle: () => rmSync("dist-static/countries.geojson", { force: true }) }] : [])],
   base: mode === "static" ? "./" : "/",
   build: mode === "static" ? { outDir: "dist-static" } : { rolldownOptions: { input: ["index.html", "console.html"] } },
-  preview: { headers },
+  preview: { headers, proxy: {} },
   worker: { format: "es" as const },
   server: { proxy: { "/api": "http://127.0.0.1:8787" } },
 }));

@@ -1,6 +1,6 @@
 # Paused operation
 
-On 23 December 2026 the owner resumed public hosting of the static page, the globe built by `npm run build:static`. It has no server, database or model and reads the public feeds in the reader's browser. Everything else stays as the owner paused it on 21 October 2026: collection, the worker, model calls, schedules and the hosted console. Hosting the page, repository cleanup and public publication do not authorize resuming any of those.
+On 23 December 2026 the owner resumed two things. The first is public hosting of the static page, the globe built by `npm run build:static`, which reads the public feeds in the reader's browser. The second is one model job, the short cited [brief](brief.md) that `api/brief.ts` writes beside it. Everything else stays as the owner paused it on 21 October 2026: collection, the worker, the D1 app, the launchd job, schedules, the hosted console and every other model call. Neither of the two authorizes resuming any of those.
 
 At shutdown, the dedicated local launchd worker was stopped and persistently disabled. The remote collector's schedules were emptied and its explicit pause guard was deployed. Queued work, local spools, the budget ledger and private configuration were preserved. The hosted private application and database were retained. These are shutdown observations, not a continuously refreshed service-health report.
 

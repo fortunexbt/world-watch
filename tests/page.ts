@@ -40,7 +40,10 @@ try {
         if (own >= 0) errors.splice(own, 1);
       };
 
+      const said = { time: Date.now() - 72e5, by: "openai/gpt-6-luna", lines: [{ text: "A magnitude 5.8 earthquake struck <b>Turkey</b> on 19 December.", records: [{ id: "usgs:x", issuer: "USGS", url: "https://earthquake.usgs.gov/x" }, { id: "gdacs:x", issuer: "GDACS", url: "https://www.gdacs.org/x" }] }] };
+      const brief = (body: unknown) => page.route(/\/api\/brief$/, (r) => (body ? r.fulfill({ json: body }) : r.fallback()));
       await feeds(page, []);
+      await brief(said);
       await page.goto(base);
       await page.locator(".slip h2").waitFor();
       await status(page, /Read .* ago/);
@@ -48,9 +51,14 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll");
       await shot("live");
 
+      assert.match(await page.locator(".brief").innerText(), /struck <b>Turkey<\/b> on 19 December\. USGS\s?GDACS\s+GPT-6 Luna, a small model, wrote this 2 h ago/, "sentences are plain text");
+      assert.equal(await page.locator(".brief a").first().getAttribute("href"), "https://earthquake.usgs.gov/x");
+
       await feeds(page, ["GDACS"]);
+      await brief({ ...said, by: null, lines: [{ text: "Magnitude 5.8, Turkey.", records: [{ id: "x", issuer: "USGS", url: "javascript:alert(1)" }] }] });
       await page.goto(base);
       await status(page, /GDACS did not answer; its last reports stay up\./);
+      assert.equal(await page.locator(".brief").count(), 0, "a brief with a bad link is not shown");
       await feeds(page, FEEDS.map(([name]) => name));
       await page.goto(`${base}?hours=168`);
       await status(page, /No feed answered\. This is the copy from \d+ \w+ \d{4}/);

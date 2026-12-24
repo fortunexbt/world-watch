@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build:static",
   "outputDirectory": "dist-static",
+  "functions": { "api/brief.ts": { "maxDuration": 60, "includeFiles": "public/data/*.gz" } },
   "git": { "deploymentEnabled": false },
   "headers": [
     {
