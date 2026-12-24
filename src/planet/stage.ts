@@ -1,14 +1,19 @@
-import { type LonLat, arc, box, travel, wrap } from "./engine/geo";
+import { type LonLat, arc, box, centre, travel, wrap } from "./engine/geo";
 import { type Curve, arrival, curve, front } from "./engine/earth";
 import { type History, asKnown } from "./engine/history";
 import { SHAKING } from "./engine/rank";
 import { ROMAN, reach } from "./engine/shaking";
+import { type Layer, type Reading, type Satellite, locate } from "./engine/live";
 import type { Hazard } from "./engine/types";
 import { type Trust, ageBand, kindOf } from "./engine/trust";
 import type { Incident } from "./engine/world";
 import { groupCentre } from "./engine/fuse";
-import { type Lamp, type Outline, Planet } from "./gl/planet";
+import { type Lamp, type Mover, type Outline, Planet } from "./gl/planet";
 
+export type Readings = { [L in Layer]?: Reading<L> | null };
+/** How often things that move are put where they are now, and how much of its path a satellite trails. */
+const STEP = 250, TRAIL = 8 * 60000;
+const ISS = "International Space Station";
 type City = [name: string, country: string, lon: number, lat: number, thousands: number];
 export const INK: Record<Hazard, [number, number, number]> = {
   earthquake: [0.72, 0.84, 1], cyclone: [0.42, 0.95, 0.9], flood: [0.35, 0.56, 1], winter: [0.8, 0.87, 1], wind: [0.5, 0.82, 0.88],
@@ -17,6 +22,8 @@ export const INK: Record<Hazard, [number, number, number]> = {
 const CHANNEL: Partial<Record<Hazard, 0 | 1 | 2>> = { flood: 0, cyclone: 0, winter: 1, cold: 1, wind: 2, storm: 2, heat: 2 };
 const CANARY: [number, number, number] = [0.98, 0.91, 0.55];
 const circle = (at: LonLat, km: number, n = 108): LonLat[] => Array.from({ length: n + 1 }, (_, i) => travel(at, (i * 360) / n, km / 111.195));
+const named = (s: Satellite) => (/^ISS/.test(s.name) ? ISS : /^CSS/.test(s.name) ? "Tiangong space station" : s.name.replace(/ R\/B.*/, " rocket stage"));
+const until = (ms: number) => { const h = ms / 36e5; return h < 0 ? "just launched" : h < 1.5 ? `in ${Math.max(1, Math.round(ms / 6e4))} min` : h < 48 ? `in ${Math.round(h)} h` : `in ${Math.round(h / 24)} days`; };
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 /** Owns the picture: camera, input, and what is lit at the current clock. React owns everything else. */
@@ -31,6 +38,11 @@ export class Stage {
   private clock = Date.now();
   private curves = new Map<number, { P: Curve; S: Curve }>();
   private target: { lon: number; lat: number; radius: number } | null = null;
+  private live: Readings = {};
+  private showing = new Set<Layer>();
+  private movers: (Mover & { say: string })[] = [];
+  private placedAt = 0;
+  private trailedAt = 0;
   private shift: [number, number] | null = null;
   private spin = { x: 0, y: 0 };
   private pointers = new Map<number, { x: number; y: number }>();
@@ -59,6 +71,7 @@ export class Stage {
       const dt = Math.min(0.05, (t - this.last) / 1000);
       this.last = t;
       const start = performance.now();
+      this.fade(dt); this.place(t);
       if (this.move(dt) || this.dirty || !this.still) { this.dirty = false; this.paint(t / 1000); }
       this.costs.push(performance.now() - start);
       if (this.costs.length > 600) this.costs.shift();
@@ -87,6 +100,43 @@ export class Stage {
   setFlat(on: boolean) {
     this.planet.view.flat = on ? 1 : 0;
     this.target = { lon: this.planet.view.lon, lat: on ? 12 : this.planet.view.lat, radius: this.home };
+    this.dirty = true;
+  }
+  /** The present: `shown` layers of `readings`, drawn only while the clock stands at now. */
+  setLive(readings: Readings, shown: Set<Layer>, now: boolean) {
+    const was = this.live, p = this.planet;
+    this.live = readings; this.showing = now ? shown : new Set();
+    if (readings.clouds && readings.clouds !== was.clouds) p.setSheet("clouds", readings.clouds.data);
+    if (readings.aurora && readings.aurora !== was.aurora) p.setSheet("aurora", readings.aurora.data);
+    if (readings.lightning && readings.lightning !== was.lightning) p.setStrikes(readings.lightning.data);
+    this.placedAt = 0; this.trailedAt = 0;
+    this.outline(); this.dirty = true;
+  }
+  private seen<L extends Layer>(layer: L): Reading<L> | null { return this.showing.has(layer) ? ((this.live[layer] as Reading<L> | null | undefined) ?? null) : null; }
+  private fade(dt: number) {
+    const sky = this.planet.sky, k = this.still ? 1 : ease(1.6, dt);
+    for (const name of ["clouds", "aurora", "lightning", "movers"] as const) {
+      const on = name === "movers" ? !!(this.seen("satellites") || this.seen("aircraft") || this.seen("ships")) : !!this.seen(name), gap = +on - sky[name];
+      if (gap) { sky[name] = Math.abs(gap) < 0.004 ? +on : sky[name] + gap * k; this.dirty = true; }
+    }
+  }
+  /** Satellites are computed for this second. Aircraft are carried along their last reported heading for at most ten minutes. Ships stay where they reported. */
+  private place(t: number) {
+    if (t - this.placedAt < (this.still ? 10000 : STEP)) return;
+    this.placedAt = t;
+    const now = Date.now(), sats = this.seen("satellites"), planes = this.seen("aircraft"), ships = this.seen("ships"), all: (Mover & { say: string })[] = [];
+    // Nothing to show: what was there fades out where it stood.
+    if (!sats && !planes && !ships) return;
+    for (const s of ships?.data ?? []) all.push({ at: s.at, km: 0, heading: s.knots ? s.heading : null, kind: 2, say: s.knots ? `${s.kind}, ${s.knots} knots` : `${s.kind}, not moving` });
+    for (const a of planes?.data ?? []) {
+      const hours = Math.min(1 / 6, Math.max(0, now - planes!.at) / 36e5);
+      all.push({ at: a.heading === null ? a.at : travel(a.at, a.heading, (a.kmh * hours) / 111.195), km: a.metres / 1000, heading: a.heading, kind: 1, say: `${[a.type, a.call].filter(Boolean).join(", ") || "Aircraft"}, ${a.metres.toLocaleString("en")} m` });
+    }
+    for (const s of sats?.data ?? []) { const w = locate(s, now); all.push({ ...w, heading: null, kind: 0, say: `${named(s)}, ${Math.round(w.km).toLocaleString("en")} km up` }); }
+    this.movers = all;
+    let trails: { at: LonLat; km: number }[][] | undefined;
+    if (t - this.trailedAt > 1000 || !this.trailedAt) { this.trailedAt = t; trails = (sats?.data ?? []).map((s) => Array.from({ length: 9 }, (_, i) => locate(s, now - TRAIL + (i * TRAIL) / 8))); }
+    this.planet.setMovers(all, trails);
     this.dirty = true;
   }
   setWorld(incidents: Incident[], histories: Record<string, History>) { this.incidents = incidents; this.histories = histories; this.relight(true); }
@@ -166,7 +216,8 @@ export class Stage {
   private outline() {
     const i = this.focus, lines: Outline[] = [], p = this.planet;
     p.quake = null;
-    if (!i) { p.setOutlines([]); return; }
+    for (const a of this.seen("ash")?.data ?? []) for (const r of a.rings) lines.push({ points: [...r, r[0]], ink: [0.74, 0.76, 0.84, 0.8], width: 1.4 });
+    if (!i) { p.setOutlines(lines); return; }
     const r = i.reports[0];
     if (i.hazard === "earthquake" && r.at) {
       const h = this.histories[r.key], then = h ? asKnown(h.origins, this.clock) : null, minutes = (this.clock - r.start) / 60000;
@@ -359,6 +410,16 @@ export class Stage {
       const name = this.short(i);
       if (write(name, q.x + 9, q.y, `600 12px ${face}`, "rgba(226,234,255,.92)")) named++;
     }
+    const quiet = `500 12px ${face}`, iss = this.movers.find((m) => m.kind === 0 && m.say.startsWith(ISS));
+    if (iss) { const q = v.project(iss.at, iss.km / 6371); if (q.front > 0) write("ISS", q.x + 8, q.y, quiet, "rgba(226,234,255,.92)"); }
+    const next = this.seen("launches")?.data.filter((l) => l.time > this.clock).sort((a, b) => a.time - b.time)[0];
+    for (const l of this.seen("launches")?.data ?? []) {
+      const q = v.project(l.at);
+      if (q.front < 0.1) continue;
+      g.strokeStyle = "rgba(226,234,255,.8)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(q.x - 3.5, q.y + 3); g.lineTo(q.x, q.y - 5); g.lineTo(q.x + 3.5, q.y + 3); g.stroke();
+      if (l === next) write(`${l.name} ${until(l.time - this.clock)}`, q.x + 8, q.y, quiet, "rgba(226,234,255,.92)");
+    }
+    for (const a of this.seen("ash")?.data ?? []) { const q = v.project(centre(box(a.rings))); if (q.front > 0.25 && v.radius > this.home * 1.6) write(`Ash, ${a.volcano}`, q.x + 9, q.y, quiet, "rgba(226,234,255,.92)"); }
     const zoom = v.radius / 6371, smallest = zoom > 1.2 ? 60 : zoom > 0.6 ? 200 : zoom > 0.3 ? 700 : zoom > 0.16 ? 2500 : Infinity;
     let towns = 0;
     if (smallest < Infinity) for (const [name, , lon, lat, k] of this.cities) {
@@ -376,10 +437,25 @@ export class Stage {
     return { flood: "Flood", volcano: "Eruption", wildfire: "Wildfire", drought: "Drought", storm: "Storms", winter: "Snow and ice", wind: "Wind", heat: "Heat", cold: "Cold" }[i.hazard as string] ?? "";
   }
   private tip(p: { x: number; y: number }, face: string) {
+    const near = this.nearest(p);
+    if (near) return this.note(p, near, face);
     const at = this.planet.view.unproject(p.x, p.y), t = at && this.arrivals(at);
     if (!at || !t || t.degrees < 0.5) return;
     const clock = (s: number) => `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`;
     const lines = [t.p !== null ? `P wave after ${clock(t.p)}` : "In the core's shadow: no direct P wave", ...(t.s !== null ? [`S wave after ${clock(t.s)}`] : [])];
+    this.note(p, lines, face);
+  }
+  /** What is under the pointer among the things of the present. */
+  private nearest(p: { x: number; y: number }): string[] | null {
+    const v = this.planet.view;
+    let best: string[] | null = null, near = 13;
+    const offer = (at: LonLat, km: number, lines: () => string[]) => { const q = v.project(at, km / 6371), d = q.front > 0 || (km > 100 && Math.hypot(q.x - v.width / 2 - v.shift[0], q.y - v.height / 2 - v.shift[1]) > v.radius) ? Math.hypot(q.x - p.x, q.y - p.y) : 99; if (d < near) { near = d; best = lines(); } };
+    for (const m of this.movers) if (this.showing.size) offer(m.at, m.km, () => [m.say]);
+    for (const l of this.seen("launches")?.data ?? []) offer(l.at, 0, () => [`${l.name} ${until(l.time - this.clock)}${l.sure ? "" : ", date not confirmed"}`, l.pad]);
+    for (const a of this.seen("ash")?.data ?? []) offer(centre(box(a.rings)), 0, () => [`Ash from ${a.volcano}`, `Up to ${a.topMetres.toLocaleString("en")} m`]);
+    return best;
+  }
+  private note(p: { x: number; y: number }, lines: string[], face: string) {
     const g = this.overlay, v = this.planet.view;
     g.font = `500 12.5px ${face}`;
     const w = Math.max(...lines.map((l) => g.measureText(l).width)) + 18, x = Math.min(v.width - w - 6, p.x + 14), y = Math.max(8, p.y - 20 * lines.length - 6);

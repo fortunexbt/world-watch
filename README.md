@@ -1,6 +1,6 @@
 # World Watch
 
-![The globe at night with an earthquake's waves spreading from eastern Turkey, and a yellow sheet showing how its magnitude changed](docs/media/globe.jpg)
+![The globe at night with clouds, the aurora, satellites and their trails, ships along Norway, and a yellow sheet for an earthquake in Turkey](docs/media/globe.jpg)
 
 World Watch shows what is happening to the planet right now, and how far to trust each number at its age.
 
@@ -8,7 +8,7 @@ The first magnitude for an earthquake comes out within minutes. Then it moves. D
 
 ## Try it
 
-You need Node.js 24 and npm. It needs no server, key or account.
+You need Node.js 24 and npm. It needs no key or account.
 
 ```sh
 npm ci
@@ -25,15 +25,18 @@ Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says 
 - Ranks by consequence. It counts the people in reach on a world population grid, weights them by how hard they are hit, and adds the issuer's alert step. The sum is printed on every sheet.
 - Draws the week as one seismograph line. Drag it and the clock follows.
 - Shows a cyclone's forecast track with a ring at each day: where nine in ten past storms ended up at that lead time.
+- Shows the present around them: clouds, lightning, the aurora, 155 satellites, military aircraft, ships off Norway and Finland, volcanic ash and coming rocket launches. Each can be turned off, and says how old it is and what it misses. They fade out when the clock goes back.
 - Tells you what changed since you last looked, including corrections and events that were withdrawn. That note stays in your browser.
 
 ![The same earthquake close up, with towns, shaking contours and the ring that shows how far epicentres move](docs/media/close.jpg)
 
-![A cyclone standing over the Pacific with its forecast track](docs/media/storm.jpg)
+![A cyclone over French Polynesia with its forecast track, on top of the cloud a satellite saw there](docs/media/storm.jpg)
+
+![The list of layers, each with its source, its age and a switch](docs/media/layers.jpg)
 
 <img src="docs/media/phone.jpg" alt="The page on a phone: the globe on top, the sheet below it" width="300">
 
-Every warm light is 50,000 people. Nothing else on the globe is warm except satellite heat detections.
+Every warm light is 50,000 people. Nothing else on the globe is warm except satellite heat detections. Teal is ships, green is the aurora.
 
 ## How well it works
 

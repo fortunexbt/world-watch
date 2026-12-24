@@ -1,0 +1,297 @@
+{
+ "taken": 1798085524000,
+ "iss": {
+  "latitude": 47.254896842246,
+  "longitude": 45.613629400419,
+  "altitude": 418.91637684242,
+  "timestamp": 1798085524
+ },
+ "satellites": "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT\r\nISS (ZARYA),1998-067A,2026-12-23T16:53:35.390976,15.49968225,.00067231,51.6327,82.0844,159.6343,200.4915,0,U,25544,999,60113,.95135899E-4,.4972E-4,0\r\nATLAS CENTAUR 2,1963-047A,2026-12-23T08:56:28.065984,14.13002114,.0543959,30.3542,21.0127,106.5719,259.5316,0,U,694,999,17247,.42853379E-4,.446E-5,0\r\nTHOR AGENA D R/B,1964-002A,2026-12-23T18:59:01.286304,14.34126701,.0033519,99.1014,26.6281,135.4319,224.9569,0,U,733,999,27973,.37565602E-4,.57E-6,0",
+ "aircraft": {
+  "ac": [
+   {
+    "type": "adsb_icao",
+    "flight": "LUNAR07 ",
+    "t": "EC45",
+    "alt_baro": 3875,
+    "alt_geom": 4125,
+    "gs": 98.6,
+    "track": 263.6,
+    "lat": 32.765467,
+    "lon": -115.840797,
+    "seen_pos": 0.1
+   },
+   {
+    "type": "adsb_icao",
+    "flight": "72044   ",
+    "t": "EC45",
+    "alt_baro": 425,
+    "alt_geom": 725,
+    "gs": 72.2,
+    "track": 338.05,
+    "lat": 32.851868,
+    "lon": -115.58486,
+    "seen_pos": 0.348
+   },
+   {
+    "type": "adsb_icao",
+    "flight": "LUNAR48 ",
+    "t": "EC45",
+    "alt_baro": 5175,
+    "alt_geom": 5375,
+    "gs": 66.9,
+    "track": 189.46,
+    "lat": 32.578903,
+    "lon": -114.76994,
+    "seen_pos": 0.348
+   },
+   {
+    "type": "adsb_icao",
+    "flight": "MULE42  ",
+    "t": "C17",
+    "alt_baro": "ground",
+    "alt_geom": 325,
+    "gs": 21.5,
+    "lat": 47.131439,
+    "lon": -122.476444,
+    "seen_pos": 0.1
+   }
+  ]
+ },
+ "ash": {
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "icaoId": "WAAA",
+     "firId": "WAAF",
+     "firName": "WAAF UJUNG PANDANG",
+     "seriesId": "37",
+     "hazard": "VA",
+     "qualifier": "ERUPTION MT SEMERU",
+     "validTimeFrom": "2026-12-23T22:40:00.000Z",
+     "validTimeTo": "2026-12-24T04:40:00.000Z",
+     "base": 0,
+     "top": 15000,
+     "dir": "NE",
+     "spd": "10",
+     "chng": "NC",
+     "rawSigmet": "WVID21 WAAA 232240\nWAAF SIGMET 37 VALID 232240/240440 WAAA- WAAF UJUNG PANDANG FIR VA\nERUPTION MT SEMERU PSN S0806 E11255 VA CLD OBS AT 2220Z WI S0811\nE11251 - S0804 E11249 - S0745 E11315 - S0757 E11328 - S0813 E11322 -\nS0811 E11251 SFC/FL150 MOV NE 10KT NC="
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        112.85,
+        -8.183
+       ],
+       [
+        112.817,
+        -8.067
+       ],
+       [
+        113.25,
+        -7.75
+       ],
+       [
+        113.467,
+        -7.95
+       ],
+       [
+        113.367,
+        -8.217
+       ],
+       [
+        112.85,
+        -8.183
+       ]
+      ]
+     ]
+    }
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "icaoId": "YMMC",
+     "firId": "YBBB",
+     "firName": "YBBB BRISBANE",
+     "seriesId": "E08",
+     "hazard": "ICE",
+     "qualifier": "SEV",
+     "validTimeFrom": "2026-12-24T00:10:00.000Z",
+     "validTimeTo": "2026-12-24T04:10:00.000Z",
+     "base": 10000,
+     "top": 20000,
+     "dir": "ESE",
+     "spd": "25",
+     "chng": "NC",
+     "rawSigmet": "WSAU21 YMMC 232347\nYBBB SIGMET E08 VALID 240010/240410 YMMC-\nYBBB BRISBANE FIR SEV ICE FCST WI S5000 E16300 - S4500 E15750 -\nS4240 E15940 - S4740 E16300 10000FT/FL200 MOV ESE 25KT NC="
+    },
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        157.833,
+        -45
+       ],
+       [
+        161.222,
+        -45
+       ],
+       [
+        159.667,
+        -42.667
+       ],
+       [
+        157.833,
+        -45
+       ],
+       [
+        157.833,
+        -45
+       ]
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "launches": {
+  "results": [
+   {
+    "name": "Electron | LOX'd & Loaded (LOXSAT 1)",
+    "net": "2026-12-23T05:16:00Z",
+    "status": {
+     "id": 3,
+     "name": "Launch Successful",
+     "abbrev": "Success",
+     "description": "The launch vehicle successfully inserted its payload(s) into the target orbit(s)."
+    },
+    "pad": {
+     "name": "Rocket Lab Launch Complex 1B",
+     "latitude": -39.262833,
+     "longitude": 177.864469,
+     "location": {
+      "name": "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand"
+     }
+    }
+   },
+   {
+    "name": "Long March 2C | Unknown Payload",
+    "net": "2026-12-24T14:25:00Z",
+    "status": {
+     "id": 1,
+     "name": "Go for Launch",
+     "abbrev": "Go",
+     "description": "Current T-0 confirmed by official or reliable sources."
+    },
+    "pad": {
+     "name": "Launch Complex 3 (LC-3/LA-1)",
+     "latitude": 28.247059,
+     "longitude": 102.029008,
+     "location": {
+      "name": "Xichang Satellite Launch Center, People's Republic of China"
+     }
+    }
+   }
+  ]
+ },
+ "norway": {
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       5.23612,
+       60.47563
+      ],
+      [
+       5.23594,
+       60.47591
+      ]
+     ]
+    },
+    "properties": {
+     "ship_type": 79,
+     "speed": 6,
+     "cog": 343.3,
+     "date_time_utc": "2026-12-24T04:12:10",
+     "mmsi": 100000001
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       4.88335,
+       60.55861
+      ],
+      [
+       4.88335,
+       60.55861
+      ]
+     ]
+    },
+    "properties": {
+     "ship_type": 31,
+     "speed": 0,
+     "cog": 321,
+     "date_time_utc": "2026-12-24T04:09:50",
+     "mmsi": 100000002
+    }
+   }
+  ]
+ },
+ "finland": {
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      25.483325,
+      60.019173
+     ]
+    },
+    "properties": {
+     "sog": 0.2,
+     "cog": 212.9,
+     "timestampExternal": 1798085357403,
+     "mmsi": 100000011
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      28.55789,
+      60.623967
+     ]
+    },
+    "properties": {
+     "sog": 0.7,
+     "cog": 344.8,
+     "timestampExternal": 1798045177714,
+     "mmsi": 100000012
+    }
+   }
+  ]
+ },
+ "types": [
+  {
+   "mmsi": 100000011,
+   "shipType": 80
+  },
+  {
+   "mmsi": 100000012,
+   "shipType": 37
+  }
+ ]
+}
