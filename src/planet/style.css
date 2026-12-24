@@ -46,7 +46,7 @@ ul, ol { list-style: none; padding: 0; }
 
 .wire { grid-area: 2 / 1 / 4 / 2; overflow-y: auto; padding: 0 14px 28px 28px; scrollbar-width: thin; scrollbar-color: #2a3569 transparent; }
 .wire .status { color: var(--dim); font-size: 13.5px; }
-.wire h2 { font-size: 15px; font-weight: 700; margin: 22px 0 6px; color: #fff; }
+.wire h2, .brief h2 { font-size: 15px; font-weight: 700; margin: 22px 0 6px; color: #fff; }
 .wire li button { display: block; width: 100%; padding: 8px 0; min-height: 44px; }
 /* The wire fades with consequence: size and light carry the ranking, so nothing needs a badge. */
 .wire ol li { --bright: calc(66% + 34% * var(--w)); }
@@ -128,6 +128,10 @@ ul, ol { list-style: none; padding: 0; }
   .views { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 6px; margin: 0; }
   .views .zoom { display: none; }
   .paper { margin: 0; overflow: visible; }
+  .brief { position: relative; background: var(--night); padding: 0 16px 6px; }
+  .brief h2 { margin-top: 4px; }
+  .brief.aside { visibility: hidden; }
+  .brief button { min-height: 44px; color: var(--canary); font-weight: 600; }
   .slip { padding: 18px 16px 30px; }
   .slip h2 { font-size: 24px; }
   .number { margin-top: 10px; min-height: 70px; }
