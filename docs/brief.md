@@ -14,6 +14,7 @@ At most four sentences on what is new, each linked to the records it rests on. `
 - Every cited id is in that input, and all of a sentence's ids belong to one event.
 - Every number is in the cited records with the same unit, so a depth of 10 km can't vouch for 10 people.
 - Every capitalised name, date, compass direction and alert level is in the cited records.
+- When US and Canadian warnings are joined into one event, the input gives the earliest start and the whole count under both agencies' names. A sentence that names only one of them is dropped, and one that passes links to both.
 - No sentence speaks of deaths, damage, causes, advice, rank or weekdays, which no record here can support, and none holds a link or markup.
 
 It does not check that a sentence reads the facts the right way round. A sentence can pass and still join true facts badly, which is why each one links to its records and the label on the page says what was checked.
@@ -50,4 +51,19 @@ The CLI asks for each value, so it stays out of your shell history. Either key a
 
 ## Choosing the model
 
-The first model should be the one that gets the fewest wrong sentences past the check, then the one with the fewest dropped, then the faster. That comparison hasn't been run yet, so the order in `src/brief/ask.ts` is a placeholder.
+The first model should be the one that gets the fewest wrong sentences past the check, then the one with the fewest dropped, then the faster. Only one side of that comparison has been run. Claude Haiku 5.5 goes first because it's the one that was measured, and GPT-6 Luna is used as the second try once `OPENAI_API_KEY` is set.
+
+On 23 December 2026 Haiku wrote from 20 real inputs, and every sentence was read against its records:
+
+| | Claude Haiku 5.5 |
+|---|---|
+| Sentences written | 75 |
+| Passed the check | 58 |
+| Dropped | 17 (15 told an event twice, 2 began with a number word) |
+| Passed but wrong | 9 |
+| Median time | 1.6 s, slowest 2.2 s |
+| Cost at list price | $0.0056 for 20 calls |
+
+All 9 wrong ones copied their record faithfully. The records were at fault: for an event with US and Canadian warnings they gave the American start time and count as the whole event's. That is corrected. Checking the same 75 sentences against corrected records drops those 9 and keeps the other 49. The model hasn't been asked again with the corrected records.
+
+None of the 17 dropped sentences contradicted its records. The cost is that a quiet day's brief can lose the count of people shaken when the model puts it in a second sentence.

@@ -24,6 +24,7 @@ const when = (t: number) => `${new Date(t).toLocaleDateString("en-GB", { day: "n
 /** Place names are the only issuer text the model sees. Anything that is not shaped like a name is left out. */
 const name = (s: string) => (/^[\p{L}\p{M}\d .,'’()/-]{2,90}$/u.test(s) && !/\d/.test(s.replace(/^\d{1,4} km /, "")) ? s : "");
 
+const BOTH = "NWS and ECCC";
 /** The events with something new in the last day, by consequence, written out as facts. */
 export function facts(incidents: Incident[], histories: Record<string, History>, now: number): Fact[] {
   const out: Fact[] = [];
@@ -34,17 +35,20 @@ export function facts(incidents: Incident[], histories: Record<string, History>,
     // A name that fails the test takes the whole event with it: half a fact is worse than none.
     if (i.hazard === "earthquake" ? !name(lead.place) : lead.source === "gdacs" && (!name(lead.place) || (lead.name && !name(lead.name.replace(/-\d+$/, ""))))) continue;
     const first = i.reports.filter((r, k, all) => all.findIndex((x) => x.source === r.source) === k);
+    // Warnings that two countries' agencies issued for one event: the first record speaks for both, or its own start and count would pass for the event's.
+    const agencies = first.filter((r) => r.source === "nws" || r.source === "eccc"), joint = agencies.length > 1 && lead === agencies[0];
     const mine = first.map((r, k): Fact => {
+      const warned = i.reports.filter((x) => (joint ? agencies.some((a) => a.source === x.source) : x.source === r.source));
       const parts = [k ? `Same event as ${lead.key}` : `${headline(i)}. ${reachLine(i)}`];
       if (r.source === "usgs" || r.source === "gdacs") parts.push(`Began ${when(r.start)}`);
-      else parts.push(`In force from ${when(Math.min(...i.reports.filter((x) => x.source === r.source).map((x) => x.start)))}`, `${i.reports.filter((x) => x.source === r.source).length} warning${i.reports.filter((x) => x.source === r.source).length > 1 ? "s" : ""}`);
+      else if (!joint || !k) parts.push(`In force from ${when(Math.min(...warned.map((x) => x.start)))}`, `${warned.length} warning${warned.length > 1 ? "s" : ""}`);
       if (r.magnitude) parts.push(`Magnitude ${r.magnitude.toFixed(1)}`);
       if (r.depth !== undefined) parts.push(`${Math.round(r.depth)} km deep`);
-      if (r.level) parts.push(r.source === "gdacs" ? `${r.level} alert` : r.source === "usgs" ? r.level.replace("PAGER ", "Loss alert ") : `${r.source === "nws" ? "Severity" : "Colour"} ${r.level.toLowerCase()}`);
+      if (r.level) parts.push(r.source === "gdacs" ? `${r.level} alert` : r.source === "usgs" ? r.level.replace("PAGER ", "Loss alert ") : `${joint ? `${ISSUER[r.source].short} ` : ""}${r.source === "nws" ? "severity" : "colour"} ${r.level.toLowerCase()}`.replace(/^./, (c) => c.toUpperCase()));
       if (r.windKmh) parts.push(`Winds of ${Math.round(r.windKmh)} km/h`);
       const was = moved(r, histories, now);
       if (was) parts.push(`Magnitude corrected from ${was} to ${r.magnitude!.toFixed(1)}`);
-      return { id: r.key, event: i.id, issuer: ISSUER[r.source].short, url: r.url, text: `${ISSUER[r.source].short}. ${parts.join(". ").replace(/\.\./g, ".")}.` };
+      return { id: r.key, event: i.id, issuer: ISSUER[r.source].short, url: r.url, text: `${joint && !k ? BOTH : ISSUER[r.source].short}. ${parts.join(". ").replace(/\.\./g, ".")}.` };
     });
     size += mine.reduce((s, f) => s + f.id.length + f.text.length + 30, 0);
     if (size > INPUT_CHARACTERS) break;
@@ -106,6 +110,7 @@ export function fault(text: string, cited: string[], known: Fact[]): string | nu
     // A number whose unit the sentence leaves open must still be one the record holds.
     if (n.endsWith(" ?") ? !bare.has(value) : !have.includes(n)) return `number: ${n}`;
   }
+  if (mine.some((f) => f!.text.startsWith(BOTH)) && /\bNWS\b/.test(text) !== /\bECCC\b/.test(text)) return "one agency named for the work of two";
   const said = words(source);
   for (const [w] of text.matchAll(LEVEL)) if (!said.has(w.toLowerCase())) return `level: ${w}`;
   for (const [w] of text.matchAll(COMPASS)) if (!said.has(w.toLowerCase())) return `place: ${w}`;
@@ -124,7 +129,9 @@ export function check(reply: unknown, known: Fact[]): { lines: Line[]; dropped: 
     const event = known.find((f) => f.id === ids[0])?.event, why = fault(text, ids, known) ?? (told.has(event!) ? "event told twice" : null);
     if (why) { dropped.push({ text, why }); continue; }
     told.add(event!);
-    lines.push({ text, records: ids.map((id) => { const f = known.find((x) => x.id === id)!; return { id, issuer: f.issuer, url: f.url }; }) });
+    // A record that speaks for two agencies is published with both links.
+    const both = ids.some((id) => known.find((f) => f.id === id)!.text.startsWith(BOTH));
+    lines.push({ text, records: known.filter((f) => ids.includes(f.id) || (both && f.event === event)).map(({ id, issuer, url }) => ({ id, issuer, url })) });
   }
   return { lines, dropped };
 }
