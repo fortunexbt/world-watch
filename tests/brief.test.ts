@@ -19,7 +19,8 @@ const world = (features: unknown[]) => async (url: string) => {
 /** Durable storage in memory: a write with a stale tag loses, as it does in Vercel Blob. */
 const memory = () => {
   let kept: Kept | null = null, tag = 0;
-  return { calls: () => kept?.calls ?? 0, read: async () => ({ kept: structuredClone(kept), tag: tag ? String(tag) : null }), write: async (k: Kept, t: string | null) => { if ((tag ? String(tag) : null) !== t) return null; kept = structuredClone(k); return String(++tag); } } satisfies Store & { calls: () => number };
+  let writes = 0;
+  return { calls: () => kept?.calls ?? 0, writes: () => writes, read: async () => ({ kept: structuredClone(kept), tag: tag ? String(tag) : null }), write: async (k: Kept, t: string | null) => { if ((tag ? String(tag) : null) !== t) return null; kept = structuredClone(k); writes++; return String(++tag); } } satisfies Store & { calls: () => number; writes: () => number };
 };
 const says = (...sentences: { text: string; records: string[] }[]): Reply => ({ sentences: { sentences }, usage: { input: 1, output: 1 }, ms: 1 });
 const ID = "usgs:us7000aaaa", GOOD = "A magnitude 5.8 earthquake struck 34 km east-southeast of Erciş, Turkey, on 23 December at 16:00 UTC, and USGS set a yellow loss alert.";
@@ -105,22 +106,22 @@ test("with both models down the last good brief stands for six hours under its o
   assert.equal(calls, 2);
   assert.deepEqual([old.by, old.time, old.lines[0].text], ["openai/gpt-6-luna", NOW, GOOD]);
   await run(down, { store, now: NOW + 5.5 * 36e5, get: later });
-  assert.equal(calls, 2, "a failure is not retried within the hour");
-  const none = await run(down, { store, now: NOW + 6.5 * 36e5, get: later });
+  assert.equal(calls, 2, "a failure is not retried within three hours");
+  const none = await run(down, { store, now: NOW + 8.5 * 36e5, get: later });
   assert.equal(calls, 4);
-  assert.deepEqual([none.by, none.time], [null, NOW + 6.5 * 36e5]);
+  assert.deepEqual([none.by, none.time], [null, NOW + 8.5 * 36e5]);
   assert.match(none.lines[0].text, /^Magnitude 5\.9/);
 });
-test("a model is asked again only when the records changed and an hour has passed", async () => {
+test("a model is asked again only when the records changed and three hours have passed", async () => {
   const store = memory();
   let calls = 0;
   const ask = async () => { calls++; return says({ text: GOOD, records: [ID] }); };
-  await run(ask, { store }); await run(ask, { store, now: NOW + 6e4 }); await run(ask, { store, now: NOW + 2 * 36e5 });
+  await run(ask, { store }); await run(ask, { store, now: NOW + 6e4 }); await run(ask, { store, now: NOW + 4 * 36e5 });
   assert.equal(calls, 1, "unchanged records");
   const changed = world([quake({ depth: 1, alert: "orange" })]);
   await run(ask, { store, now: NOW + 3e5, get: changed });
-  assert.equal(calls, 1, "changed, but within the hour");
-  await run(ask, { store, now: NOW + 2 * 36e5, get: changed });
+  assert.equal(calls, 1, "changed, but within three hours");
+  await run(ask, { store, now: NOW + 4 * 36e5, get: changed });
   assert.equal(calls, 3, "yellow is no longer in the record, so both models are asked and refused");
 });
 test("at most forty calls a day are made, counted in the store before they happen", async () => {
@@ -132,6 +133,23 @@ test("at most forty calls a day are made, counted in the store before they happe
   assert.equal(store.calls(), 40);
   await run(bad, { store, every: 0, now: Date.parse("2026-12-24T00:01:00Z"), get: world([quake({ time: Date.parse("2026-12-23T20:00:00Z") })]) });
   assert.equal(calls, 42, "a new day starts a new count");
+});
+test("the file is written at most 500 times a month, and past that no model is asked", async () => {
+  const store = memory(), start = Date.parse("2026-12-01T00:00:00Z");
+  let calls = 0, last;
+  const bad = async () => { calls++; return says({ text: "Nothing.", records: [] }); }, at = (now: number, k: number) => run(bad, { store, every: 0, daily: Infinity, now, get: world([quake({ mag: 5 + (k % 40) / 10, time: now - 36e5 })]) });
+  for (let k = 0; k < 260; k++) last = await at(start + k * 6e4, k);
+  assert.equal(store.writes(), 500);
+  assert.equal(calls, 500, "250 attempts, two models each");
+  assert.equal(last!.by, null);
+  assert.ok(last!.lines.length, "the fields still speak");
+  await at(Date.parse("2027-01-01T00:01:00Z"), 1);
+  assert.equal(store.writes(), 502, "a new month starts a new count");
+});
+test("attempts three hours apart fit a 31-day month under the cap", async () => {
+  const store = memory(), start = Date.parse("2026-12-01T00:00:00Z");
+  for (let k = 0; k < 31 * 24; k++) await run(async () => { throw Error("down"); }, { store, now: start + k * 36e5, get: world([quake({ mag: 5 + (k % 40) / 10, time: start + k * 36e5 - 6e4 })]) });
+  assert.equal(store.writes(), 496);
 });
 test("two visitors at once spend once, and a store that can't count stops every call", async () => {
   const store = memory();

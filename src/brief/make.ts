@@ -9,8 +9,8 @@ import type { Extras } from "../planet/engine/types.js";
 import { type Incident, assess, drawZones } from "../planet/engine/world.js";
 
 const HOUR = 36e5;
-/** What is kept between visits. `calls` counts the model calls spoken for on one UTC day. */
-export interface Kept { day: string; calls: number; print: string; asked: number; ok: boolean; good: Brief | null }
+/** What is kept between visits. `calls` counts the model calls spoken for on one UTC day, `writes` the writes of this file in one month. */
+export interface Kept { day: string; calls: number; month: string; writes: number; print: string; asked: number; ok: boolean; good: Brief | null }
 /** Durable and shared by every visitor. `write` succeeds only if nobody has written since `tag` was read. */
 export interface Store { read(): Promise<{ kept: Kept | null; tag: string | null }>; write(kept: Kept, tag: string | null): Promise<string | null> }
 export interface Reply { sentences: unknown; usage: { input: number; output: number }; ms: number }
@@ -23,9 +23,10 @@ export interface Writer {
   models: string[];
   /** Asks one model once. Throws when it is unavailable. */
   ask: (model: string, input: string) => Promise<Reply>;
-  /** The least time between two attempts, and the most calls in one UTC day. */
+  /** The least time between two attempts, the most calls in one UTC day and the most writes in one UTC month. */
   every?: number;
   daily?: number;
+  monthly?: number;
   log?: (note: Record<string, unknown>) => void;
 }
 
@@ -51,21 +52,24 @@ export const written = (known: Fact[]) => known.map((f) => JSON.stringify({ id: 
 
 /** Reads the feeds, picks what is new, and returns a brief that is safe to publish whatever fails. */
 export const makeBrief = async (t: Writer & Ground) => writeBrief(await readWorld(t.now, t), t);
-export async function writeBrief({ incidents, histories }: World, { now, store, ask, models, every = HOUR, daily = 40, log = () => {} }: Writer): Promise<Brief> {
+export async function writeBrief({ incidents, histories }: World, { now, store, ask, models, every = 3 * HOUR, daily = 40, monthly = 500, log = () => {} }: Writer): Promise<Brief> {
   const known = facts(incidents, histories, now), plain: Brief = { time: now, by: null, lines: plainLines(incidents, known) };
   if (!known.length) return plain;
 
-  const input = written(known), mark = await print(input), day = new Date(now).toISOString().slice(0, 10);
+  const input = written(known), mark = await print(input), day = new Date(now).toISOString().slice(0, 10), month = day.slice(0, 7);
   let kept: Kept | null = null, tag: string | null = null;
   // A call that can't be counted isn't made.
   try { ({ kept, tag } = await store.read()); } catch (e) { log({ store: reason(e) }); return plain; }
+  // An attempt writes twice. The storage allowance is shared with other sites, so past the cap nothing is written or asked.
+  const writes = kept?.month === month ? kept.writes : 0;
+  if (writes + 2 > monthly) { log({ store: "monthly cap" }); return plain; }
   // Unchanged records need no new sentences.
   if (kept?.good && kept.ok && kept.print === mark) return kept.good;
   let good = kept?.good ?? null;
   const calls = kept?.day === day ? kept.calls : 0, chain = models.slice(0, Math.min(2, Math.max(0, daily - calls)));
   if (chain.length && now - (kept?.asked ?? 0) >= every) {
-    // Every call this attempt could make is counted before the first is made, so a crash or a race can only undercount what is left.
-    const next: Kept = { day, calls: calls + chain.length, print: mark, asked: now, ok: false, good };
+    // Every call and write this attempt could make is counted before the first is made, so a crash or a race can only undercount what is left.
+    const next: Kept = { day, calls: calls + chain.length, month, writes: writes + 2, print: mark, asked: now, ok: false, good };
     const mine = await store.write(next, tag).catch((e) => { log({ store: reason(e) }); return null; });
     if (mine) {
       next.calls = calls;
