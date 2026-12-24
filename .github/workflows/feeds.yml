@@ -1,5 +1,7 @@
 # Reads the public feeds every half hour and publishes the page's fresh copy, the year's earthquakes and the Atom feeds on
 # GitHub Pages. Nothing is installed and nothing is committed. On a pull request it does everything but publish.
+# GitHub starts scheduled runs late or not at all when it is busy, so each run books the next one: its last job waits out the
+# timer of the "next-reading" environment, which takes no runner. The schedule begins again if that chain ever breaks.
 name: Feeds
 on:
   schedule:
@@ -9,9 +11,6 @@ on:
   pull_request:
     paths: [".github/workflows/feeds.yml", "scripts/feeds.ts", "scripts/ts.mjs", "src/live/**", "src/planet/engine/**", "public/data/towns.txt.gz"]
 permissions: {}
-concurrency:
-  group: feeds-${{ github.event_name == 'pull_request' && github.ref || 'published' }}
-  cancel-in-progress: false
 jobs:
   write:
     if: github.event.schedule != '23 5 * * 1'
@@ -34,6 +33,7 @@ jobs:
   publish:
     needs: write
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency: feeds-published
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -45,6 +45,22 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  next:
+    needs: [write, publish]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.event.schedule != '23 5 * * 1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: next-reading
+    # Only the newest booking counts, however many runs there were meanwhile.
+    concurrency:
+      group: next-reading
+      cancel-in-progress: true
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run feeds.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
   # GitHub turns schedules off in a public repository after 60 days without activity. Turning this one on again each week is meant to keep it running.
   stay-on:
     if: github.event.schedule == '23 5 * * 1'
