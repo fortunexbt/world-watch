@@ -1,10 +1,10 @@
-import { packed, setBase, unpackZones } from "../data";
-import { readCyclone, readQuake } from "./extras";
-import { type FeedState, readFeeds } from "./feeds";
-import type { History } from "./history";
-import { People } from "./people";
-import type { Exposure, Extras, Report } from "./types";
-import { type Incident, type Snapshot, assess, drawZones, fingerprint } from "./world";
+import { packed, setBase, unpackZones } from "../data.js";
+import { readCyclone, readQuake } from "./extras.js";
+import { type FeedState, readFeeds } from "./feeds.js";
+import type { History } from "./history.js";
+import { People } from "./people.js";
+import type { Exposure, Extras, Report } from "./types.js";
+import { type Incident, type Snapshot, assess, drawZones, fingerprint } from "./world.js";
 
 export interface Update { incidents: Incident[]; states: FeedState[]; histories: Record<string, History>; read: number; live: boolean }
 const EVERY = 5 * 60000;

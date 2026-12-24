@@ -16,7 +16,7 @@ npm run build:static
 npm run preview:static
 ```
 
-Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. On 23 December 2026 the owner resumed public hosting of this static page. Collection, the worker and model calls remain paused.
+Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. On 23 December 2026 the owner resumed public hosting of this page and one model job, the brief below. Collection, the worker and all other model calls remain paused.
 
 ## What it does
 
@@ -57,6 +57,10 @@ npm run demo
 ```
 
 That starts a throwaway local server and database, reads the four public feeds and opens a signed-in view. It runs no model and Ctrl-C deletes its data. The [architecture](docs/architecture.md), the [severity evaluation](docs/severity-evaluation.md), the [handoff](docs/HANDOFF.md) and the [pause conditions](docs/paused.md) describe it. Its research list of candidate sources is in the [source atlas](research/world-atlas).
+
+## The brief
+
+The hosted page carries at most four sentences on what is new, written by a small model from the same feeds. Code drops any sentence whose records, numbers, places or dates it can't match. When no model answers, the page shows the last good brief for six hours, then the agencies' own fields. [How it is made and what the check misses](docs/brief.md).
 
 ## Check a checkout
 

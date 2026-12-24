@@ -1,4 +1,4 @@
-import type { LonLat } from "./geo";
+import type { LonLat } from "./geo.js";
 
 /** One published state of an earthquake's numbers, kept by ComCat after it was replaced. */
 export interface OriginTake { time: number; source: string; code: string; weight: number; magnitude: number; type: string; depth: number | null; at: LonLat; stations: number | null; reviewed: boolean }

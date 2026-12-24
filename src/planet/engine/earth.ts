@@ -1,4 +1,4 @@
-import { AK135 } from "./ak135";
+import { AK135 } from "./ak135.js";
 
 /**
  * First-arrival travel times through ak135, by ray tracing.

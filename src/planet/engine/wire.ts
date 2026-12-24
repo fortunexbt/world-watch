@@ -1,10 +1,10 @@
-import { type History, type Level, LEVELS, asKnown, lossAt } from "./history";
-import { km } from "./geo";
-import { ROMAN } from "./shaking";
-import { AGES, KIND_NAME, type Trust, ageBand, kindOf, movedAtLeast, range, size } from "./trust";
-import type { Group } from "./fuse";
-import type { Hazard, Report } from "./types";
-import type { Incident } from "./world";
+import { type History, type Level, LEVELS, asKnown, lossAt } from "./history.js";
+import { km } from "./geo.js";
+import { ROMAN } from "./shaking.js";
+import { AGES, KIND_NAME, type Trust, ageBand, kindOf, movedAtLeast, range, size } from "./trust.js";
+import type { Group } from "./fuse.js";
+import type { Hazard, Report } from "./types.js";
+import type { Incident } from "./world.js";
 
 /** Every sentence on the page about an event comes from here, built from issuers' fields and counts. */
 

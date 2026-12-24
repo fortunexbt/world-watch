@@ -54,6 +54,12 @@ ul, ol { list-style: none; padding: 0; }
 .wire ol span { display: block; font-size: 13px; line-height: 1.35; color: var(--dim); margin-top: 3px; }
 .wire ol button:hover strong { opacity: 1; }
 .wire ol button[aria-current="true"] strong { color: var(--canary); opacity: 1; }
+.brief p { color: var(--pale); font-size: 14.5px; line-height: 1.4; }
+.brief p + p { margin-top: 8px; }
+.brief cite { font-style: normal; font-size: 13px; color: var(--dim); }
+.brief cite a { padding: 6px 0; }
+.brief cite a + a { margin-left: 8px; }
+.brief .how { font-size: 13px; line-height: 1.35; color: var(--dim); }
 .wire .news { color: var(--pale); }
 .wire .news li button { min-height: 0; padding: 5px 0; }
 .wire .news li button[aria-current="true"] { color: var(--canary); }

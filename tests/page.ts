@@ -10,6 +10,7 @@ mkdirSync(out, { recursive: true });
 for (const file of ["console.html", "countries.geojson"]) assert.ok(!existsSync(`dist-static/${file}`), `${file} must not be published`);
 const code = readdirSync("dist-static/assets").map((f) => readFileSync(`dist-static/assets/${f}`, "utf8")).join("");
 assert.doesNotMatch(code, /EUROPE_WATCH|\/api\/session|\/Users\//, "nothing from the console may be published");
+assert.doesNotMatch(code + readFileSync("dist-static/index.html", "utf8"), /OPENAI_API_KEY|ANTHROPIC_API_KEY|api\.openai|api\.anthropic|\bsk-[A-Za-z0-9_-]{16,}/, "no key, and no code that uses one, may reach the browser");
 
 const server = await preview({ mode: "static", preview: { host: "127.0.0.1", port: 4311, strictPort: true } }), base = "http://127.0.0.1:4311/";
 const fixture = (name: string) => readFileSync(`tests/fixtures/${name}.json`, "utf8");
@@ -40,7 +41,10 @@ try {
         if (own >= 0) errors.splice(own, 1);
       };
 
+      const said = { time: Date.now() - 72e5, by: "openai/gpt-6-luna", lines: [{ text: "A magnitude 5.8 earthquake struck <b>Turkey</b> on 19 December.", records: [{ id: "usgs:x", issuer: "USGS", url: "https://earthquake.usgs.gov/x" }, { id: "gdacs:x", issuer: "GDACS", url: "https://www.gdacs.org/x" }] }] };
+      const brief = (body: unknown) => page.route(/\/api\/brief$/, (r) => (body ? r.fulfill({ json: body }) : r.fallback()));
       await feeds(page, []);
+      await brief(said);
       await page.goto(base);
       await page.locator(".slip h2").waitFor();
       await status(page, /Read .* ago/);
@@ -48,13 +52,20 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll");
       await shot("live");
 
+      assert.match(await page.locator(".brief").innerText(), /struck <b>Turkey<\/b> on 19 December\. USGS\s?GDACS\s+GPT-6 Luna, a small model, wrote this 2 h ago/, "sentences are plain text");
+      assert.equal(await page.locator(".brief a").first().getAttribute("href"), "https://earthquake.usgs.gov/x");
+
       await feeds(page, ["GDACS"]);
+      await brief({ ...said, by: null, lines: [{ text: "Magnitude 5.8, Turkey.", records: [{ id: "x", issuer: "USGS", url: "javascript:alert(1)" }] }] });
       await page.goto(base);
       await status(page, /GDACS did not answer; its last reports stay up\./);
+      assert.equal(await page.locator(".brief").count(), 0, "a brief with a bad link is not shown");
       await feeds(page, FEEDS.map(([name]) => name));
+      await page.route(/\/api\/brief$/, (r) => r.fulfill({ status: 500, body: "" }));
       await page.goto(`${base}?hours=168`);
       await status(page, /No feed answered\. This is the copy from \d+ \w+ \d{4}/);
       assert.ok((await page.locator(".wire ol li").count()) > 5, "the dated copy still lists events");
+      assert.equal(await page.locator(".brief").count(), 0, "a brief that fails leaves the rest of the page");
       await shot("down");
 
       const funnel = page.locator(".funnel");

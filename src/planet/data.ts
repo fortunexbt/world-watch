@@ -1,4 +1,4 @@
-import type { LonLat } from "./engine/geo";
+import type { LonLat } from "./engine/geo.js";
 
 let base = import.meta.env?.BASE_URL ?? "./";
 /** A worker's relative addresses start at its own script, so the page tells it where the page is. */

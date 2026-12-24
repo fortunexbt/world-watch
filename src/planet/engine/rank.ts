@@ -1,7 +1,7 @@
-import type { People } from "./people";
-import type { Group } from "./fuse";
-import type { CycloneShape, Exposure, Report } from "./types";
-import { reach, ROMAN } from "./shaking";
+import type { People } from "./people.js";
+import type { Group } from "./fuse.js";
+import type { CycloneShape, Exposure, Report } from "./types.js";
+import { reach, ROMAN } from "./shaking.js";
 
 /**
  * Consequence = log10(1 + people reached, weighted by how hard) + issuer's alert step.

@@ -1,5 +1,5 @@
-import { type LonLat, box, centre, km, unwrap } from "./geo";
-import type { Hazard, Report, TrackPoint } from "./types";
+import { type LonLat, box, centre, km, unwrap } from "./geo.js";
+import type { Hazard, Report, TrackPoint } from "./types.js";
 
 /**
  * Two agencies' accounts of an earthquake are the same event when their time, place and size differ

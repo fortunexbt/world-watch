@@ -1,6 +1,6 @@
-import type { Incident } from "./world";
-import { headline } from "./wire";
-import { ISSUER, type Source } from "./types";
+import type { Incident } from "./world.js";
+import { headline } from "./wire.js";
+import { ISSUER, type Source } from "./types.js";
 
 /** What a reader last saw, small enough for localStorage. */
 export interface Seen { time: number; items: Record<string, [headline: string, score: number, step: number, magnitude: number | null, sources: string]> }
