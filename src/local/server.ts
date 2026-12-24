@@ -4,7 +4,7 @@ import path from "node:path";
 import { reason } from "../brief/ask.js";
 import { type Ground, type Kept, type Reply, type Store, type World, readWorld, writeBrief, written } from "../brief/make.js";
 import { type Shelf, isPart, readPart } from "../live/parts.js";
-import { ASKS, type Brief, type Dropped, type Fact, type Line, PROMPT, check, facts, pastFact, plainLines } from "../planet/engine/brief.js";
+import { ASKS, type Brief, type Dropped, type Fact, type Line, PROMPT, check, facts, pastFact, picked, picks, plainLines } from "../planet/engine/brief.js";
 import { type Model, shown } from "./model.js";
 
 const MINUTE = 6e4, TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".gz": "application/gzip", ".txt": "text/plain; charset=utf-8" };
@@ -13,7 +13,7 @@ export interface Local extends Ground {
   dist: string;
   headers: Record<string, string>;
   find: () => Promise<Model | null>;
-  ask: (m: Model, task: string, input: string) => Promise<Reply>;
+  ask: (m: Model, task: string, input: string, schema?: object) => Promise<Reply>;
   every?: number;
 }
 
@@ -57,9 +57,13 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
     const mine = model, plain = asked ? [] : plainLines(incidents, known);
     if (!mine) return { by: null, lines: plain, dropped: [], note: asked ? "Questions need a model, and none is running on this computer." : "No model is running, so this is from the agencies' own fields." };
     try {
-      const { sentences } = await inTurn(() => ask(mine, task, written(known) + asked)), r = check(sentences, known, false);
+      if (asked) {
+        const { sentences } = await inTurn(() => ask(mine, task, written(known) + asked, picks(known))), lines = picked(sentences, known);
+        return { by: null, lines, dropped: [], note: lines.length ? `${shown(mine.name)} picked these from the events listed, and it can pick wrong. The words are the agencies' own fields.` : "The records on screen don't answer that." };
+      }
+      const { sentences } = await inTurn(() => ask(mine, task, written(known))), r = check(sentences, known, false);
       if (r.lines.length) return { by: shown(mine.name), ...r };
-      return { by: null, lines: plain, dropped: r.dropped, note: r.dropped.length ? "Nothing the model wrote passed the check." : asked ? "The records on screen don't answer that." : "The model wrote nothing." };
+      return { by: null, lines: plain, dropped: r.dropped, note: r.dropped.length ? "Nothing the model wrote passed the check." : "The model wrote nothing." };
     } catch (e) {
       model = null;
       return { by: null, lines: plain, dropped: [], note: `The model failed: ${reason(e)}.` };

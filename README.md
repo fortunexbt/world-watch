@@ -72,7 +72,7 @@ npm ci
 npm run local
 ```
 
-Open `http://127.0.0.1:4320`. This is the same page with a brief that is written on your computer and refreshed every five minutes when the records change. It also sums up the open event, says what is new since your last visit and answers questions about the events listed. Every answer goes through the same check, and the page shows the sentences it dropped.
+Open `http://127.0.0.1:4320`. This is the same page with a brief that is written on your computer and refreshed every five minutes when the records change. It also sums up the open event, says what is new since your last visit and finds the events that answer a question. For a question the model only picks the records, and the words are the agencies' own. Whatever it writes goes through the same check, and the page shows the sentences it dropped.
 
 It looks for a loaded model in LM Studio, then Ollama, then llama.cpp, on their usual ports. To name a server or a model yourself:
 
@@ -82,7 +82,7 @@ WORLD_WATCH_MODEL=http://127.0.0.1:1234/v1#model-name npm run local
 
 There is no key and no telemetry. Only the public feeds are contacted, and an address that isn't on your computer is refused unless you add `-- --allow-remote-model`. Without a model the page still works, with a brief built from the agencies' own fields. A small model can still join true facts badly, and the check doesn't catch that.
 
-This has been tested with a stand-in model server. It has been run with no real local model so far.
+Run on 24 December 2026 with Qwen3 4B (Q4_K_M, 2.5 GB) in llama.cpp on an Apple laptop. The brief took 27 seconds and all four sentences passed the check. On twelve questions it put the right records first, or rightly found none, ten times, in under nine seconds each. It got both questions about a continent wrong: asked about floods in Europe, it picked American ones. Name a country or a state instead.
 
 ## Check a checkout
 
