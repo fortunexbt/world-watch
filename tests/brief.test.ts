@@ -175,6 +175,18 @@ test("two visitors at once spend once, and a store that can't count stops every 
   assert.equal((await run(never, { store: { read: async () => { throw Error("down"); }, write: async () => null } })).by, null);
   assert.equal((await run(never, { store: { read: async () => ({ kept: null, tag: null }), write: async () => { throw Error("down"); } } })).by, null);
 });
+test("an answer given while another visitor's brief is being written is marked as short-lived", async () => {
+  const store = memory(), busy: string[] = [], again = (who: string, now = NOW) => run(says({ text: GOOD, records: [ID] }), { store, now, busy: () => { busy.push(who); } });
+  await run(async () => { await again("during"); return says({ text: GOOD, records: [ID] }); }, { store });
+  assert.deepEqual(busy, ["during"], "the first attempt had reserved its call and not finished");
+  await again("after");
+  assert.deepEqual(busy, ["during"], "a finished brief is kept as usual");
+  const lost = memory();
+  const b = await run(says({ text: GOOD, records: [ID] }), { store: { read: lost.read, write: async () => null }, busy: () => { busy.push("lost"); } });
+  assert.deepEqual([b.by, busy.at(-1)], [null, "lost"]);
+  await run(says({ text: GOOD, records: [ID] }), { store: { read: lost.read, write: async () => { throw Error("down"); } }, busy: () => { busy.push("outage"); } });
+  assert.equal(busy.at(-1), "lost", "storage that is down is not asked again every few seconds");
+});
 test("only models with a key are used, and with none the fields speak", async () => {
   assert.deepEqual(ready({ OPENAI_API_KEY: "a", ANTHROPIC_API_KEY: " " }), ["openai/gpt-6-luna"]);
   assert.deepEqual(ready({ ANTHROPIC_API_KEY: "a" }), ["anthropic/claude-haiku-5.5"]);

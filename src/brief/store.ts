@@ -11,7 +11,8 @@ export const blobStore = (name: string): Store => ({
     try {
       return (await put(name, JSON.stringify(kept), { access: "private", contentType: "application/json", ...(tag ? { allowOverwrite: true, ifMatch: tag } : { allowOverwrite: false }) })).etag;
     } catch (e) {
-      if (e instanceof BlobPreconditionFailedError) return null;
+      // Creating a file that another visitor created first is a lost race too, though Blob reports it as a plain error.
+      if (e instanceof BlobPreconditionFailedError || (!tag && (await this.read()).tag)) return null;
       throw e;
     }
   },
