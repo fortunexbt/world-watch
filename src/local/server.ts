@@ -33,7 +33,7 @@ export function localServer({ dist, headers, find, ask, every = 5 * MINUTE, ...g
     const mine = model;
     let lost: Dropped[] | null = null;
     const made = await writeBrief(world, {
-      now, store, every, daily: Infinity, models: mine ? [mine.name] : [],
+      now, store, every, daily: Infinity, monthly: Infinity, models: mine ? [mine.name] : [],
       ask: (_, input) => inTurn(async () => { const r = await ask(mine!, PROMPT, input); lost = check(r.sentences, facts(world!.incidents, world!.histories, now)).dropped; return r; }),
     });
     if (lost) dropped = lost;

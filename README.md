@@ -79,6 +79,8 @@ WORLD_WATCH_MODEL=http://127.0.0.1:1234/v1#model-name npm run local
 
 There is no key and no telemetry. Only the public feeds are contacted, and an address that isn't on your computer is refused unless you add `-- --allow-remote-model`. Without a model the page still works, with a brief built from the agencies' own fields. A small model can still join true facts badly, and the check doesn't catch that.
 
+This has been tested with a stand-in model server. It has been run with no real local model so far.
+
 ## Check a checkout
 
 ```sh

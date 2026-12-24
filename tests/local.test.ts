@@ -59,6 +59,17 @@ test("the brief comes from the reader's model, with what the check dropped, and 
     features = features.slice(0, 2);
   } finally { w.close(); m.close(); }
 });
+test("the hosted edition's monthly cap does not stop a local model", async () => {
+  const m = await fakeModel(), w = await edition({ url: m.url, name: "small-model" }, 0), before = features;
+  try {
+    m.say = () => ({ sentences: [TAIWAN] });
+    for (let k = 1; k <= 255; k++) {
+      features = [before[1], quake("us3", 5 + (k % 40) / 10, `${k} km S of Hihifo, Tonga`, [-173.8, -16.1])];
+      await until(async () => { await w.brief(); return m.seen.length >= k; });
+    }
+    assert.equal((await w.brief()).by, "small-model");
+  } finally { features = before; w.close(); m.close(); }
+});
 test("an event, a visit and a question are answered through the same check", async () => {
   const m = await fakeModel(), w = await edition({ url: m.url, name: "small-model" });
   try {
