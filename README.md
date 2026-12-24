@@ -16,7 +16,7 @@ npm run build:static
 npm run preview:static
 ```
 
-Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. On 23 December 2026 the owner resumed public hosting of this page and one model job, the brief below. Collection, the worker and all other model calls remain paused.
+Open `http://127.0.0.1:4173`. The page opens on a dated copy of the feeds, says so, and replaces it when the live ones answer. `dist-static/` is plain files and works from any folder on any host. The page and the functions behind it ship no third-party code, and a test keeps it that way. Packages are used to build and test it, and by the older console. On 23 December 2026 the owner resumed public hosting of this page and one model job, the brief below. Collection, the worker and all other model calls remain paused.
 
 ## What it does
 

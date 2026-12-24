@@ -1,21 +1,21 @@
-import { useState } from "react";
+/** @jsxImportSource ./jsx */
 import { type Line, isBrief } from "../engine/brief";
 import { Dropped, Lines } from "./Brief";
 
 interface Answer { by: string | null; lines: Line[]; dropped: { text: string; why: string }[]; note?: string }
-interface Props { model: string | null; open: string | null; ids: string[]; seen: number | null }
+interface Props { model: string | null; open: string | null; ids: string[]; seen: number | null; repaint: () => void }
+let busy = false, question = "", answer: Answer | null = null;
 
 /** Only the edition a reader runs answers these. The answers come from the events on the page and pass the same check as the brief. */
-export function Ask({ model, open, ids, seen }: Props) {
-  const [busy, setBusy] = useState(false), [question, setQuestion] = useState(""), [answer, setAnswer] = useState<Answer | null>(null);
+export function Ask({ model, open, ids, seen, repaint }: Props) {
   const ask = async (body: object) => {
-    setBusy(true); setAnswer(null);
+    busy = true; answer = null; repaint();
     try {
       const r = await fetch(new URL("api/ask", new URL(import.meta.env.BASE_URL, document.baseURI)), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), a = await r.json();
       if (!r.ok || !isBrief({ time: 0, by: a.by, lines: a.lines }) || !Array.isArray(a.dropped)) throw Error();
-      setAnswer(a);
-    } catch { setAnswer({ by: null, lines: [], dropped: [], note: "The local server did not answer." }); }
-    setBusy(false);
+      answer = a;
+    } catch { answer = { by: null, lines: [], dropped: [], note: "The local server did not answer." }; }
+    busy = false; repaint();
   };
   return (
     <section className="brief ask">
@@ -25,7 +25,7 @@ export function Ask({ model, open, ids, seen }: Props) {
         {seen && <button disabled={busy} onClick={() => ask({ kind: "since", since: seen })}>What is new since my last visit</button>}
       </p>
       <form onSubmit={(e) => { e.preventDefault(); if (question.trim()) void ask({ kind: "question", question, ids: [...new Set([open, ...ids])].filter(Boolean) }); }}>
-        <input aria-label="Your question" placeholder="Which warnings reach the most people?" value={question} maxLength={300} onChange={(e) => setQuestion(e.target.value)} />
+        <input aria-label="Your question" placeholder="Which warnings reach the most people?" value={question} maxLength={300} onInput={(e) => { question = e.currentTarget.value; repaint(); }} />
         <button disabled={busy || !question.trim()}>Ask</button>
       </form>
       <div aria-live="polite">

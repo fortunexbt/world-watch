@@ -1,3 +1,4 @@
+/** @jsxImportSource ./jsx */
 import type { Layer, Reading } from "../engine/live";
 import type { Readings } from "../stage";
 

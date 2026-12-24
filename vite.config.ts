@@ -8,7 +8,7 @@ const headers = Object.fromEntries(hosted.filter((h) => h.key !== "Strict-Transp
 
 // The static build is the globe alone: relative paths, no server, nothing to configure.
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === "static" ? [{ name: "globe-only", closeBundle: () => rmSync("dist-static/countries.geojson", { force: true }) }] : [])],
+  plugins: mode === "static" ? [{ name: "globe-only", closeBundle: () => rmSync("dist-static/countries.geojson", { force: true }) }] : [react()],
   base: mode === "static" ? "./" : "/",
   build: mode === "static" ? { outDir: "dist-static" } : { rolldownOptions: { input: ["index.html", "console.html"] } },
   preview: { headers, proxy: {} },
