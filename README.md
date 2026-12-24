@@ -42,12 +42,12 @@ Every warm light is 50,000 people. Nothing else on the globe is warm except sate
 
 | Question | Result |
 | --- | --- |
-| Does the replay end at the value in the catalogue? | Yes for all 2,410 earthquakes |
+| Do the stored revisions end at the value in the catalogue? | Yes for all 2,410 earthquakes |
 | Do nine in ten numbers end inside the range? | 93.4% of 3,253 readings from 851 earthquakes the tables never saw |
 | Are GDACS and USGS earthquakes joined correctly without GDACS's own pointer? | 883 of 884 joins right, 3 of 886 missed |
 | Are the waves in the right place? | Within 0.023 s of ObsPy TauP over 168 arrivals |
 
-The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be replayed. PAGER is mostly green, so the figures for red alerts rest on a handful of events. This isn't a warning service.
+The limits matter as much. Numbers under fifteen minutes old are rare in the records, so that row rests on few cases and the page gives the count. NWS, ECCC and GDACS publish only their latest version, so only earthquakes can be shown as they were. PAGER is mostly green, so the figures for red alerts rest on a handful of events. This isn't a warning service.
 
 [Data, licences and methods](docs/data.md) has every source with its licence and hash.
 

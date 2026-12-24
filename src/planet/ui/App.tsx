@@ -17,7 +17,7 @@ import { Ask } from "./Ask";
 import { Brief, readBrief } from "./Brief";
 import { Drum } from "./Drum";
 import { LAYERS, LayerList } from "./Layers";
-import { FIRST, Slip, stamp, toMinutes, toX } from "./parts";
+import { Slip, stamp } from "./Slip";
 
 const SEEN = "world-watch-seen";
 /** Where style.css stacks the page in one column. */
@@ -33,50 +33,30 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   const [histories, setHistories] = useState<Record<string, History>>(snapshot.histories);
   const [read, setRead] = useState({ time: snapshot.taken, live: false, states: snapshot.states, tried: false });
   const [now, setNow] = useState(() => Math.max(Date.now(), snapshot.taken));
-  const [clock, setClockState] = useState<number | null>(null);
+  const [clock, setClock] = useState<number | null>(null);
   const [open, setOpen] = useState<string | null>(() => {
     const wanted = link()?.id;
     // The page is about how far to trust a number, so it opens on the highest-ranked event with a record of revisions.
     return (wanted && incidents.some((i) => i.id === wanted) ? wanted : (incidents.find((i) => snapshot.histories[i.reports[0].key]?.origins.length) ?? incidents[0])?.id) ?? null;
   });
-  const [flat, setFlat] = useState(false), [heat, setHeat] = useState(true), [close, setClose] = useState(false), [playing, setPlaying] = useState(false);
+  const [flat, setFlat] = useState(false), [heat, setHeat] = useState(true), [close, setClose] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null), [full, setFull] = useState(false), left = useRef<Panel | null>(null), wire = useRef<HTMLElement>(null);
   const [broken, setBroken] = useState(false), [embers, setEmbers] = useState<{ to: number; files: { satellite: string; detections: number }[] } | null>(null);
   const [readings, setReadings] = useState<Readings>({}), [shownLayers, setShownLayers] = useState(() => new Set<Layer>(LAYERS));
   const [brief, setBrief] = useState<Words | null>(null);
   const [seen] = useState(readSeen), [news, setNews] = useState<Change[]>([]);
-  const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), frame = useRef(0), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null), planet = useRef<HTMLCanvasElement>(null), labels = useRef<HTMLCanvasElement>(null), hole = useRef<HTMLDivElement>(null), slip = useRef<HTMLDivElement>(null);
   // An event can leave the live feeds while it is open; the page then turns to the one it would have opened on.
   const incident = incidents.find((i) => i.id === open) ?? incidents.find((i) => histories[i.reports[0].key]?.origins.length) ?? incidents[0] ?? null, time = clock ?? now, live = clock === null;
 
-  const stop = useCallback(() => { cancelAnimationFrame(frame.current); setPlaying(false); }, []);
-  const setClock = useCallback((t: number | null) => { stop(); setClockState(t); }, [stop]);
-
-  /** Runs the clock from the first minute to now, slowing by factors so the first hour gets its due. */
-  const replay = useCallback((i: Incident, seconds = 11) => {
-    cancelAnimationFrame(frame.current);
-    const origin = i.reports[0].start, end = toX((Date.now() - origin) / 60000), begin = performance.now();
-    setPlaying(true);
-    const step = (t: number) => {
-      const f = Math.min(1, (t - begin) / (seconds * 1000));
-      if (f >= 1) { setPlaying(false); setClockState(null); return; }
-      // Below the axis the waves are still young, so the run starts at the origin itself.
-      const lead = 0.12;
-      setClockState(origin + (f < lead ? (f / lead) * FIRST : toMinutes(((f - lead) / (1 - lead)) * end)) * 60000);
-      frame.current = requestAnimationFrame(step);
-    };
-    frame.current = requestAnimationFrame(step);
-  }, []);
-
-  const choose = useCallback((id: string, play = true) => {
+  const choose = useCallback((id: string) => {
     const i = incidents.find((x) => x.id === id);
     if (!i) return;
-    stop(); setOpen(id); setClose(false); setClockState(null);
+    setOpen(id); setClose(false); setClock(null);
     history.replaceState(null, "", `#${encodeURIComponent(id).replace("%3A", ":")}`);
     slip.current?.scrollTo(0, 0);
     if (NARROW.matches) { setPanel(null); scrollTo({ top: 0, behavior: "smooth" }); }
-    if (play && i.hazard === "earthquake" && !stage.current?.still) replay(i, 9);
-  }, [incidents, stop, replay]);
+  }, [incidents]);
 
   useEffect(() => {
     let s: Stage;
@@ -162,14 +142,13 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
   }, [incident?.id, histories]);
   useEffect(() => {
     const at = link()?.at;
-    if (at && Number.isFinite(at)) setClockState(at);
-    else if (incident?.hazard === "earthquake" && stage.current && !stage.current.still) { const t = setTimeout(() => replay(incident, 13), 900); return () => clearTimeout(t); }
+    if (at && Number.isFinite(at)) setClock(at);
   }, []);
   useEffect(() => {
-    if (!open || playing) return;
+    if (!open) return;
     const t = setTimeout(() => history.replaceState(null, "", `#${open}${clock ? `@${new Date(clock).toISOString().slice(0, 16)}Z` : ""}`), 300);
     return () => clearTimeout(t);
-  }, [clock, open, playing]);
+  }, [clock, open]);
 
   /** False for an event nobody had reported yet at the moment on the clock. The list dims it and never reorders, so nothing moves under a finger. */
   const reported = (i: Incident) => {
@@ -219,7 +198,7 @@ export function App({ snapshot, trust }: { snapshot: Snapshot; trust: Trust }) {
         <Drum incidents={incidents} histories={histories} clock={time} now={now} live={live} focus={incident?.id ?? null} onClock={setClock} onLive={() => setClock(null)} />
       </div>
       <div className="paper" ref={slip}>
-        {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} playing={playing} onClock={setClock} onReplay={() => (playing ? setClock(null) : replay(incident))} close={close} onNow={() => setClock(null)} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} full={full} onFull={setFull} />}
+        {incident && <Slip incident={incident} history={histories[incident.reports[0].key]} trust={trust} clock={time} now={now} live={live} onClock={setClock} close={close} onNow={() => setClock(null)} onCloser={(on) => { setClose(on); stage.current?.closer(on); }} full={full} onFull={setFull} />}
       </div>
       <nav className="wire" ref={wire} aria-label="Events and notes">
         {panel === null ? (

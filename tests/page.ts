@@ -80,7 +80,7 @@ try {
       await page.getByRole("button", { name: "Back to now" }).click();
       await page.keyboard.press("Escape");
 
-      // A first visit, untouched and with motion on: the page opens by replaying an earthquake, and nothing in the list may move while it does.
+      // A first visit, untouched and with motion on: the page opens on now and stays there. Going back in time moves nothing in the list.
       const fresh = await (await browser.newContext(options)).newPage();
       // With motion on, software WebGL repaints without pause and starves the page. This visit is about the text, so nothing is drawn.
       await fresh.addInitScript(() => { const gl = WebGL2RenderingContext.prototype; gl.drawArrays = gl.drawElements = gl.drawArraysInstanced = gl.drawElementsInstanced = () => {}; });
@@ -89,9 +89,9 @@ try {
       await feeds(fresh, FEEDS.map(([name]) => name));
       await fresh.route(/\/api\/brief$/, (r) => r.fulfill({ json: said }));
       await fresh.goto(base);
-      await fresh.locator(".time p", { hasText: "as published by then" }).waitFor({ timeout: 10000 });
-      await fresh.locator(".time button", { hasText: "Back to now" }).click();
       await status(fresh, /^No feed answered/);
+      await fresh.waitForTimeout(1500);
+      assert.equal(await fresh.locator(".time button", { hasText: "Back to now" }).count(), 0, "the clock moves only when somebody moves it");
       await fresh.getByRole("button", { name: /^All \d+ events/ }).click();
       // The magnitude follows the clock, so only the places are compared.
       const order = async () => (await fresh.locator(".wire ol strong").allInnerTexts()).map((t) => t.replace(/^Magnitude [\d.]+/, "")), now = await order();

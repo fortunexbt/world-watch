@@ -1,5 +1,5 @@
 import { type LonLat, arc, box, centre, travel, wrap } from "./engine/geo";
-import { type Curve, arrival, curve, front } from "./engine/earth";
+import { type Curve, curve, front } from "./engine/earth";
 import { type History, asKnown } from "./engine/history";
 import { SHAKING } from "./engine/rank";
 import { ROMAN, reach } from "./engine/shaking";
@@ -174,7 +174,7 @@ export class Stage {
   }
   private clampRadius(r: number) { return Math.min(26000, Math.max(this.home * 0.8, r)); }
 
-  /** Works out what the clock lights up. Cheap enough to run on every step of a replay. */
+  /** Works out what the clock lights up. Cheap enough to run on every step of a drag. */
   private relight(all: boolean) {
     this.dirty = true;
     const now = this.clock, lamps: Lamp[] = [], shown: Incident[] = [];
@@ -249,13 +249,6 @@ export class Stage {
     const key = Math.round(depth / 5) * 5;
     if (!this.curves.has(key)) this.curves.set(key, { P: curve("P", key), S: curve("S", key) });
     return this.curves.get(key)!;
-  }
-  /** Travel times from the open earthquake to a place. */
-  arrivals(at: LonLat) {
-    const r = this.focus?.hazard === "earthquake" ? this.focus.reports[0] : null;
-    if (!r?.at) return null;
-    const d = arc(r.at, at), t = this.times(r.depth ?? 10);
-    return { degrees: d, p: arrival(t.P, d), s: arrival({ mantle: t.S.mantle, core: t.S.core }, d) };
   }
   private waves() {
     const r = this.focus?.hazard === "earthquake" ? this.focus.reports[0] : null, w = this.planet.wave;
@@ -438,12 +431,7 @@ export class Stage {
   }
   private tip(p: { x: number; y: number }, face: string) {
     const near = this.nearest(p);
-    if (near) return this.note(p, near, face);
-    const at = this.planet.view.unproject(p.x, p.y), t = at && this.arrivals(at);
-    if (!at || !t || t.degrees < 0.5) return;
-    const clock = (s: number) => `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, "0")} s`;
-    const lines = [t.p !== null ? `P wave after ${clock(t.p)}` : "In the core's shadow: no direct P wave", ...(t.s !== null ? [`S wave after ${clock(t.s)}`] : [])];
-    this.note(p, lines, face);
+    if (near) this.note(p, near, face);
   }
   /** What is under the pointer among the things of the present. */
   private nearest(p: { x: number; y: number }): string[] | null {
