@@ -71,8 +71,8 @@ try {
       const at = await fresh.evaluate(() => ({ bottom: document.querySelector(".brief")!.getBoundingClientRect().bottom, screen: innerHeight, playing: document.querySelector(".time p")!.textContent!.includes("as published by then") }));
       assert.ok(at.playing, "the opening replay is still running");
       assert.ok(at.bottom <= at.screen, `the brief ends at ${at.bottom} on a screen of ${at.screen}`);
-      await fresh.locator(".funnel").focus();
-      await fresh.keyboard.press("Home");
+      await fresh.locator(".drum").focus();
+      await fresh.keyboard.press("ArrowLeft");
       await fresh.locator(".brief").waitFor({ state: "hidden", timeout: 5000 });
       await fresh.locator(".time button", { hasText: "Back to now" }).click();
       await fresh.locator(".brief").waitFor({ timeout: 5000 });
