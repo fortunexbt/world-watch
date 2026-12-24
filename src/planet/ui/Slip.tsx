@@ -10,7 +10,7 @@ export const stamp = (t: number) => new Date(t).toLocaleString("en-GB", { day: "
 
 const round = (n: number) => (n >= 1000 ? Math.round(n / 100) * 100 : n).toLocaleString("en");
 
-interface Props { incident: Incident; history?: History; trust: Trust | null; clock: number; now: number; live: boolean; playing: boolean; onClock: (t: number) => void; onReplay: () => void; onNow: () => void; onCloser: (on: boolean) => void; close: boolean; full: boolean; onFull: (on: boolean) => void }
+interface Props { incident: Incident; history?: History; trust: Trust | null; clock: number; now: number; live: boolean; onClock: (t: number) => void; onNow: () => void; onCloser: (on: boolean) => void; close: boolean; full: boolean; onFull: (on: boolean) => void }
 
 function Records({ i }: { i: Incident }) {
   const shown = i.reports.slice(0, 8);
@@ -32,7 +32,7 @@ function Records({ i }: { i: Incident }) {
   );
 }
 
-function Quake({ incident, history, trust, clock, now, live, playing, onClock, onReplay, onNow, onCloser, close, full, onFull }: Props & { history: History; trust: Trust }) {
+function Quake({ incident, history, trust, clock, now, live, onClock, onNow, onCloser, close, full, onFull }: Props & { history: History; trust: Trust }) {
   const r = incident.reports[0], age = Math.max(0, (now - r.start) / 60000), minutes = live ? age : Math.max(0, (clock - r.start) / 60000);
   const read = reading(history, minutes), says = trustLines(trust, read), band = likely(trust, read), all = useMemo(() => takes(history), [history]), known = clock;
   return (
@@ -44,14 +44,13 @@ function Quake({ incident, history, trust, clock, now, live, playing, onClock, o
           {band && <p className="band">{band[0].toFixed(1) === band[1].toFixed(1) ? `Nine in ten like it stayed at ${band[0].toFixed(1)}.` : `Nine in ten like it ended between ${band[0].toFixed(1)} and ${band[1].toFixed(1)}.`}</p>}
         </div>
       </div>
-      {!full && <div className="actions"><button onClick={() => onFull(true)}>Details</button><button onClick={onReplay}>{playing ? "Stop" : "Replay"}</button></div>}
+      {!full && <div className="actions"><button onClick={() => onFull(true)}>Details</button></div>}
       {full && <>
       <Funnel history={history} trust={trust} minutes={minutes} nowMinutes={age} onMinutes={(m) => onClock(r.start + m * 60000)} />
       <p className="key">Thin lines are past magnitudes on the way to their final value, the heavy one is this earthquake. Drag to move the clock.</p>
       <div className="actions">
-        <button onClick={onReplay}>{playing ? "Stop" : "Replay"}</button>
         <button onClick={() => onCloser(!close)}>{close ? "Whole planet" : "Go closer"}</button>
-        {!live && !playing && <button onClick={onNow}>Now</button>}
+        {!live && <button onClick={onNow}>Now</button>}
       </div>
       <p>{says.magnitude} {says.place}</p>
       {says.loss && <p>{says.loss}</p>}
