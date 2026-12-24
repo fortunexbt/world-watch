@@ -20,15 +20,34 @@ It does not check that a sentence reads the facts the right way round. A sentenc
 
 ## When something fails
 
-The first model writes the brief. If it errors, takes over 12 seconds or has every sentence dropped, the second gets one try. If that fails too, the last good brief stands for six hours under its own time. After that the brief is each event's own headline and count, with no model.
+The first model writes the brief. If it errors, takes over 12 seconds or has every sentence dropped, the second gets one try. If that fails too, the last good brief stands for six hours under its own time. After that the brief is each event's own headline and count, with no model. A model whose key isn't set is skipped.
 
-## Limits
+Logs hold the status code or the kind of error. They never hold a key or anything a provider wrote back.
 
-- The answer is cached for an hour at the edge and takes nothing from the request.
-- No model is asked while the chosen records are unchanged, nor within an hour of the last attempt, for as long as Vercel's runtime cache keeps its note of it.
-- Input is capped at 12,000 characters of facts, about 4,000 tokens, and output at 500 tokens.
-- Both models share a budget of $2 a month, set on the project in Vercel AI Gateway. Past it the gateway refuses and the steps above apply.
+## Limits on spending
+
+- An answer is kept for an hour for every visitor. The function runs in one region, so its cache is one cache whichever edge a visitor reaches, and it takes nothing from the request.
+- No model is asked while the chosen records are unchanged, nor within an hour of the last attempt.
+- At most 40 calls in a UTC day. The count is one small private file in Vercel Blob, written before the calls it covers and only if nobody else has written since it was read. If the count can't be read or written, no call is made.
+- A request is refused above 16,000 bytes, so it can't pass 16,000 tokens, and a reply stops at 500 tokens.
+
+At both models' list price of $0.10 per million tokens in and $0.50 out, checked on 23 December 2026, those limits cap the bill at $0.08 a day, or $2.30 a month. A real request is about 1,000 tokens.
+
+Blob is free on Vercel's Hobby plan up to 2,000 writes a month. An attempt makes two, so the brief can't use more than 1,440 to 1,490. That plan stops Blob for 30 days instead of charging when the allowance runs out, and the brief would then fall back to the fields.
+
+## Your own keys
+
+The page needs none. To host the brief as well, on your own Vercel project:
+
+```sh
+vercel link
+vercel blob create-store world-watch-brief --access private
+vercel env add OPENAI_API_KEY production --sensitive
+vercel env add ANTHROPIC_API_KEY production --sensitive
+```
+
+The CLI asks for each value, so it stays out of your shell history. Either key alone works, and with neither the page shows the field-built brief. Deploy again after setting them. Set a spending limit in each provider's own console too. Keep keys out of every file here: `npm run audit:public` fails on anything shaped like one, and `npm run test:page` fails if one, or code that uses one, reaches the browser files.
 
 ## Choosing the model
 
-`scripts/brief-eval.ts` freezes twenty inputs from one reading of the live feeds and puts them to one model at a time. The first model should be the one that gets the fewest wrong sentences past the check, then the one with the fewest dropped, then the faster. That comparison hasn't been run: on 23 December 2026 the gateway refused both models because the team has no credit. The order in `src/brief/make.ts` is a placeholder until it has.
+The first model should be the one that gets the fewest wrong sentences past the check, then the one with the fewest dropped, then the faster. That comparison hasn't been run yet, so the order in `src/brief/ask.ts` is a placeholder.

@@ -58,7 +58,7 @@ Two things live here. The front page (`index.html`, `src/planet/`) is a static g
 
 - On 23 December 2026 the owner resumed public hosting of the static page and, for one job, model calls: the short brief in `api/brief.ts`. Collection, the worker, the D1 app and its launchd job, paused on 21 October 2026, stay off, and so does every other model call.
 - The page and the brief go to the Vercel project `fortunexbt-world-watch`, from `dist-static/` and `api/` only. `vercel.json` holds the headers. Git pushes don't deploy it.
-- The brief has no key. It signs in to Vercel AI Gateway with the deployment's own OIDC token, and both of its models share one budget of $2 a month. Its limits are in [docs/brief.md](docs/brief.md); don't widen them without the owner.
+- The brief calls OpenAI and Anthropic with `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`, which the owner sets as sensitive variables on Vercel. Never ask for, print, log, pull or copy them. `src/brief/` enforces the spending limits in [docs/brief.md](docs/brief.md); don't widen them without the owner.
 - Do not run `npm run collect`, `npm run worker`, `npm run open`, `npm run dev`, console deploy, migration or import commands, launchd, containers, cron or schedules without an explicit owner resume. A runbook is not permission.
 - Never raise budgets, reset the ledger, discard queued work or substitute a model to get past the pause.
 - `npm run build:static` and `npm run preview:static` are allowed and are how you look at the front page. They have no server side, so they show no brief.

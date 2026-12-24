@@ -19,7 +19,7 @@ export const isBrief = (b: any): b is Brief =>
   b.lines.every((l: any) => typeof l?.text === "string" && Array.isArray(l.records) && l.records.every((r: any) => typeof r?.id === "string" && typeof r.issuer === "string" && /^https:\/\//.test(r.url)));
 
 const DAY = 864e5;
-const MOST_EVENTS = 8, MOST_LINES = 4, INPUT_CHARACTERS = 12000;
+const MOST_EVENTS = 8, MOST_LINES = 4, INPUT_CHARACTERS = 9000;
 const when = (t: number) => `${new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })} at ${new Date(t).toISOString().slice(11, 16)} UTC`;
 /** Place names are the only issuer text the model sees. Anything that is not shaped like a name is left out. */
 const name = (s: string) => (/^[\p{L}\p{M}\d .,'’()/-]{2,90}$/u.test(s) && !/\d/.test(s.replace(/^\d{1,4} km /, "")) ? s : "");
@@ -67,7 +67,7 @@ Do not add causes, damage, casualties, advice or comparisons. Say "about" before
 For each sentence give the ids of the records it rests on, all for the same event.`;
 export const SCHEMA = {
   type: "object", additionalProperties: false, required: ["sentences"],
-  properties: { sentences: { type: "array", maxItems: MOST_LINES, items: { type: "object", additionalProperties: false, required: ["text", "records"], properties: { text: { type: "string" }, records: { type: "array", items: { type: "string" } } } } } },
+  properties: { sentences: { type: "array", items: { type: "object", additionalProperties: false, required: ["text", "records"], properties: { text: { type: "string" }, records: { type: "array", items: { type: "string" } } } } } },
 } as const;
 
 const MONTHS = "january february march april may june july august september october november december".split(" ");

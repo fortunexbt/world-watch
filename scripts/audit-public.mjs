@@ -33,6 +33,8 @@ const patterns = [
     /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/,
   ],
   ["provider-token", /\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{32,}\b/],
+  ["provider-key-value", /\b(?:OPENAI|ANTHROPIC)_API_KEY\b["']?\s*[=:]\s*["']?[A-Za-z0-9_-]{20,}/],
+  ["blob-token", /\bvercel_blob_rw_[A-Za-z0-9_]{20,}/],
   ["credential-url", /https?:\/\/[^\s/:]+:[^\s/@]+@/],
   [
     "local-home-path",
@@ -81,6 +83,8 @@ for (const file of files) {
 }
 if (failures.length) {
   console.error(failures.join("\n"));
+  if (failures.some((f) => /provider-|blob-token/.test(f)))
+    console.error("A key belongs in the host's own settings, never in a file here: see \"Your own keys\" in docs/brief.md. Revoke any key that was committed.");
   process.exitCode = 1;
 } else {
   console.log(

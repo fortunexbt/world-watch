@@ -10,6 +10,7 @@ mkdirSync(out, { recursive: true });
 for (const file of ["console.html", "countries.geojson"]) assert.ok(!existsSync(`dist-static/${file}`), `${file} must not be published`);
 const code = readdirSync("dist-static/assets").map((f) => readFileSync(`dist-static/assets/${f}`, "utf8")).join("");
 assert.doesNotMatch(code, /EUROPE_WATCH|\/api\/session|\/Users\//, "nothing from the console may be published");
+assert.doesNotMatch(code + readFileSync("dist-static/index.html", "utf8"), /OPENAI_API_KEY|ANTHROPIC_API_KEY|api\.openai|api\.anthropic|\bsk-[A-Za-z0-9_-]{16,}/, "no key, and no code that uses one, may reach the browser");
 
 const server = await preview({ mode: "static", preview: { host: "127.0.0.1", port: 4311, strictPort: true } }), base = "http://127.0.0.1:4311/";
 const fixture = (name: string) => readFileSync(`tests/fixtures/${name}.json`, "utf8");

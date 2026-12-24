@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { type Reply, type Store, askGateway, makeBrief } from "../src/brief/make";
+import { MODELS, MOST_BYTES, ask as askProvider, ready, reason } from "../src/brief/ask";
+import { type Kept, type Reply, type Store, makeBrief } from "../src/brief/make";
 import { type Fact, check, fault } from "../src/planet/engine/brief";
 
 const NOW = Date.parse("2026-12-23T21:00:00Z");
@@ -15,10 +16,14 @@ const world = (features: unknown[]) => async (url: string) => {
   if (/fdsnws/.test(url)) throw Error("no detail in this test");
   return { type: "FeatureCollection", features: [], numberMatched: 0, numberReturned: 0 };
 };
-const memory = () => { const m = new Map<string, unknown>(); return { get: async (k) => m.get(k) ?? null, set: async (k, v) => void m.set(k, structuredClone(v)) } satisfies Store; };
-const says = (...sentences: { text: string; records: string[] }[]): Reply => ({ sentences: { sentences }, usage: { input: 1, output: 1, cost: null }, ms: 1 });
+/** Durable storage in memory: a write with a stale tag loses, as it does in Vercel Blob. */
+const memory = () => {
+  let kept: Kept | null = null, tag = 0;
+  return { calls: () => kept?.calls ?? 0, read: async () => ({ kept: structuredClone(kept), tag: tag ? String(tag) : null }), write: async (k: Kept, t: string | null) => { if ((tag ? String(tag) : null) !== t) return null; kept = structuredClone(k); return String(++tag); } } satisfies Store & { calls: () => number };
+};
+const says = (...sentences: { text: string; records: string[] }[]): Reply => ({ sentences: { sentences }, usage: { input: 1, output: 1 }, ms: 1 });
 const ID = "usgs:us7000aaaa", GOOD = "A magnitude 5.8 earthquake struck 34 km east-southeast of Erciş, Turkey, on 23 December at 16:00 UTC, and USGS set a yellow loss alert.";
-const run = (reply: Reply | (() => Promise<Reply>), extra: Partial<Parameters<typeof makeBrief>[0]> = {}) => makeBrief({ now: NOW, people: null, zones: new Map(), store: memory(), get: world([quake()]), ask: typeof reply === "function" ? reply : async () => reply, ...extra });
+const run = (reply: Reply | (() => Promise<Reply>), extra: Partial<Parameters<typeof makeBrief>[0]> = {}) => makeBrief({ now: NOW, people: null, zones: new Map(), store: memory(), models: Object.keys(MODELS), get: world([quake()]), ask: typeof reply === "function" ? reply : async () => reply, ...extra });
 
 test("a sentence that matches its record is published with a link to it", async () => {
   const b = await run(says({ text: GOOD, records: [ID] }));
@@ -118,14 +123,68 @@ test("a model is asked again only when the records changed and an hour has passe
   await run(ask, { store, now: NOW + 2 * 36e5, get: changed });
   assert.equal(calls, 3, "yellow is no longer in the record, so both models are asked and refused");
 });
-test("the gateway call is capped, has no tools and is made once", async () => {
-  const bodies: any[] = [];
-  const fail = (async (_: string, init: RequestInit) => { bodies.push(JSON.parse(init.body as string)); return new Response("no", { status: 503 }); }) as unknown as typeof fetch;
-  await assert.rejects(askGateway("t", "openai/gpt-6-luna", "x", fail), /503/);
-  assert.equal(bodies.length, 1);
-  assert.deepEqual([bodies[0].max_tokens, bodies[0].model, bodies[0].tools], [500, "openai/gpt-6-luna", undefined]);
-  const hang = ((_: string, init: RequestInit) => new Promise((_, no) => { const t = setTimeout(() => {}, 1000); init.signal!.addEventListener("abort", () => { clearTimeout(t); no(init.signal!.reason); }); })) as unknown as typeof fetch;
-  await assert.rejects(askGateway("t", "openai/gpt-6-luna", "x", hang, 20), /timeout|timed out/i);
+test("at most forty calls a day are made, counted in the store before they happen", async () => {
+  const store = memory();
+  let calls = 0;
+  const bad = async () => { calls++; return says({ text: "Nothing.", records: [] }); };
+  for (let k = 0; k < 30; k++) await run(bad, { store, every: 0, now: Date.parse("2026-12-23T00:00:00Z") + k * 6e4, get: world([quake({ mag: 5 + k / 10, time: Date.parse("2026-12-22T20:00:00Z") })]) });
+  assert.equal(calls, 40);
+  assert.equal(store.calls(), 40);
+  await run(bad, { store, every: 0, now: Date.parse("2026-12-24T00:01:00Z"), get: world([quake({ time: Date.parse("2026-12-23T20:00:00Z") })]) });
+  assert.equal(calls, 42, "a new day starts a new count");
+});
+test("two visitors at once spend once, and a store that can't count stops every call", async () => {
+  const store = memory();
+  let calls = 0;
+  const slow = async () => { calls++; await new Promise((r) => setTimeout(r, 20)); return says({ text: GOOD, records: [ID] }); };
+  const both = await Promise.all([run(slow, { store }), run(slow, { store })]);
+  assert.equal(calls, 1);
+  assert.deepEqual(both.map((b) => b.by).sort(), [null, "openai/gpt-6-luna"].sort());
+  const never = async (): Promise<Reply> => assert.fail("asked");
+  assert.equal((await run(never, { store: { read: async () => { throw Error("down"); }, write: async () => null } })).by, null);
+  assert.equal((await run(never, { store: { read: async () => ({ kept: null, tag: null }), write: async () => { throw Error("down"); } } })).by, null);
+});
+test("only models with a key are used, and with none the fields speak", async () => {
+  assert.deepEqual(ready({ OPENAI_API_KEY: "a", ANTHROPIC_API_KEY: " " }), ["openai/gpt-6-luna"]);
+  assert.deepEqual(ready({ ANTHROPIC_API_KEY: "a" }), ["anthropic/claude-haiku-5.5"]);
+  assert.deepEqual(ready({}), []);
+  const asked: string[] = [];
+  const one = await run(says(), { models: ready({ ANTHROPIC_API_KEY: "a" }), ask: async (m) => { asked.push(m); throw Error("down"); } });
+  assert.deepEqual([asked, one.by], [["anthropic/claude-haiku-5.5"], null]);
+  assert.equal((await run(async () => assert.fail("asked"), { models: [] })).by, null);
+});
+test("each provider gets one capped request without tools, and its reply is read", async () => {
+  const env = { OPENAI_API_KEY: "test-a", ANTHROPIC_API_KEY: "test-b" }, sentences = { sentences: [{ text: GOOD, records: [ID] }] }, sent: { url: string; headers: any; body: any }[] = [];
+  const call = (async (url: string, init: RequestInit) => {
+    sent.push({ url, headers: init.headers, body: JSON.parse(init.body as string) });
+    return Response.json(url.includes("openai") ? { choices: [{ message: { content: JSON.stringify(sentences) } }], usage: { prompt_tokens: 7, completion_tokens: 3 } } : { content: [{ type: "text", text: JSON.stringify(sentences) }], usage: { input_tokens: 7, output_tokens: 3 } });
+  }) as unknown as typeof fetch;
+  for (const m of Object.keys(MODELS)) {
+    const r = await askProvider(env, m, "x", { call });
+    assert.deepEqual([r.sentences, r.usage], [sentences, { input: 7, output: 3 }]);
+  }
+  assert.deepEqual(sent.map((s) => [new URL(s.url).host, s.body.model, s.body.max_completion_tokens ?? s.body.max_tokens, s.body.tools]), [["api.openai.com", "gpt-6-luna", 500, undefined], ["api.anthropic.com", "claude-haiku-5-5", 500, undefined]]);
+  assert.deepEqual([sent[0].headers.authorization, sent[1].headers["x-api-key"], sent[0].headers["x-api-key"], sent[1].headers.authorization], ["Bearer test-a", "test-b", undefined, undefined], "each key goes to its own provider only");
+  await assert.rejects(askProvider(env, "openai/gpt-6-luna", "x".repeat(MOST_BYTES), { call }), /over the limit/);
+  assert.equal(sent.length, 2);
+});
+test("no error repeats a key or anything a provider said", async () => {
+  const secret = "not-a-real-key-\n-value", env = { OPENAI_API_KEY: secret }, model = "openai/gpt-6-luna";
+  const answers: [typeof fetch, RegExp][] = [
+    [(async () => new Response(`bad key ${secret} for org-private`, { status: 401 })) as typeof fetch, /^openai answered 401$/],
+    [(async () => new Response(`{oops ${secret}`)) as typeof fetch, /^openai sent a reply that can't be read$/],
+    [(async () => Response.json({ choices: [{ message: { content: `org-private ${secret}` } }] })) as typeof fetch, /^openai sent a reply that can't be read$/],
+    [fetch, /^TypeError$/],
+    [((_: string, init: RequestInit) => new Promise((_, no) => { const t = setTimeout(() => {}, 1000); init.signal!.addEventListener("abort", () => { clearTimeout(t); no(init.signal!.reason); }); })) as unknown as typeof fetch, /^TimeoutError$|^Error$/],
+  ];
+  for (const [call, says] of answers) {
+    const notes: unknown[] = [];
+    const b = await run(async () => assert.fail(), { models: [model], ask: (m, input) => askProvider(env, m, input, { call, timeout: 30 }), log: (n) => notes.push(n) });
+    assert.equal(b.by, null);
+    assert.match((notes[0] as { failed: string }).failed, says);
+    assert.ok(!/not-a-real|org-private/.test(JSON.stringify([notes, b])));
+  }
+  assert.equal(reason(Error(secret)), "Error");
 });
 test("a busy day stays under the input cap", async () => {
   const snapshot = JSON.parse(readFileSync("public/data/snapshot.json", "utf8"));
